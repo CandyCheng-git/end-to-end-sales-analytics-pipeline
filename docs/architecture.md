@@ -1,8 +1,8 @@
 # Architecture and technical choices
 
-## Implemented Olist path (M1–M3) and proposed extensions (M4–M6)
+## Olist pipeline
 
-The project has two separate data paths: the original synthetic regression pipeline (below) and the historical Olist pipeline. Solid arrows show implemented Olist processing; dashed arrows show unimplemented Gold/BI extensions.
+The Olist pipeline and the original synthetic demo run separately. Dashed arrows show planned work.
 
 ```mermaid
 flowchart LR
@@ -20,31 +20,27 @@ flowchart LR
     I -.-> J[M6 planned: exports and Power BI]
 ```
 
-| Component | Status | Design |
-| --- | --- | --- |
-| Local input | Implemented | Nine original Olist CSVs in ignored `data/raw/olist/`; attribution and profiling in [M1 notes](olist-m1-execution-notes.md). |
-| Bronze | Implemented | `scripts/ingest_olist.py` validates exact headers and row widths, loads nine raw VARCHAR tables in a transaction, captures per-source checksum/counts in `bronze.olist_ingestion_audit`. Full refresh, not incremental; see [M2 notes](olist-m2-execution-notes.md). |
-| Silver | Implemented | `dbt/models/staging/olist/` contains nine typed views; `dbt/models/intermediate/olist/` contains the ZIP-prefix table and product-enrichment view. Preserve item, order, payment and review grains and optional exceptions. |
-| Gold | Planned M4 | Dedicated Olist marts; separate fact grains, one-row/order item/payment/review summaries, conformed date/customer/product/seller dimensions and eligible daily metrics. See [proposed model grains and KPI contract](metric_definitions.md#proposed-gold-grain-and-relationships). |
-| Quality and analysis | M3 implemented; M4/M5 extensions planned | Existing Python and dbt fixture tests; future Gold reconciliation, fixture assertions, full-data checks and validated variance analysis. |
-| Consumption | Planned M6 | Validated extracts or verified connection, one-to-many Power BI relationships and DAX measures at the correct grain. Three report pages defined in [business requirements](business_requirements.md). |
-| Cloud/scale | Planned extensions | Databricks/Delta Lake, incremental loads, monitoring and production orchestration are not implemented. |
+### Bronze and Silver
 
-The default local warehouse is `data/warehouse/sales.duckdb` (ignored). The dbt profile defaults to schema `analytics`; planned Olist-specific model names avoid collisions with existing synthetic marts. No new schema layout, fact model or BI connection is claimed as implemented.
+- `scripts/ingest_olist.py` validates the nine local CSVs against their headers and row widths, then loads nine VARCHAR tables in one transaction. It records checksums and counts in `bronze.olist_ingestion_audit`. This is a full refresh. See [M1 notes](olist-m1-execution-notes.md) and [M2 notes](olist-m2-execution-notes.md).
+- `dbt/models/staging/olist/` contains nine typed staging views. `dbt/models/intermediate/olist/` contains the ZIP-prefix lookup table and product category enrichment view.
+- The local database is `data/warehouse/sales.duckdb`; dbt uses the `analytics` schema.
 
-### Grain safeguards and proposed Gold joins
+### Gold design (planned)
 
-Items use (order_id, order_item_id), payments use (order_id, payment_sequential), reviews use (review_id, order_id), and orders use order_id. Geolocation aggregates to one representative row per ZIP prefix; category enrichment retains products and mapping status. Use `customer_unique_id` for identity; order-linked geography remains at the order grain.
+Olist items use (order_id, order_item_id), payments use (order_id, payment_sequential), reviews use (review_id, order_id), and orders use order_id. ZIP records are aggregated to one row per prefix. Use `customer_unique_id` for customer identity; retain order-linked geography on the order fact.
 
-In Gold, aggregate each child independently to one row per order **before** joining to an order-grain fact. Keep full item/payment facts separate. Joining raw items to payments or reviews would multiply rows and money. Prevent copying whole-order money or experience metrics into item-level facts. Use dimension-to-fact, single-direction BI filtering and slice only compatible metrics. Retain unmatched optional keys as explicit exceptions rather than dropping transactions. Planned joins and eligibility rules are defined in the [metric contract](metric_definitions.md).
+An order can have several items, payments and reviews. Joining these directly would multiply rows and money. Build separate item/payment facts and aggregate each child to one row per order before joining to orders. Keep unmatched optional keys and category mapping status rather than dropping rows. Use Olist-specific model names to avoid clashing with the synthetic marts.
 
-The [M3 evidence](olist-m3-execution-notes.md) records owner-supplied full-data Bronze/Silver reconciliation (1,550,922 rows across nine sources), 11 models and 56 tests, 112,650 preserved order-item keys and retained anomalies. [PR #4](https://github.com/CandyCheng-git/end-to-end-sales-analytics-pipeline/pull/4) delivered the code and fixture CI.
+See the [planned facts, dimensions and metrics](metric_definitions.md#proposed-gold-grain-and-relationships). Power BI will use validated extracts or a verified connection, single-direction dimension-to-fact relationships and measures at the intended grain. The report pages are outlined in [business questions](business_requirements.md).
 
-### CI and data isolation
+### Testing
 
-[Python unit tests](../.github/workflows/unit-tests.yml) and [dbt Silver fixture validation](../.github/workflows/dbt-silver.yml) are implemented. `scripts/ci_olist_fixtures.py` seeds a small synthetic nine-table Olist fixture under ignored `data/ci/sales.duckdb`. CI points dbt at that file via `DBT_DUCKDB_PATH` for Olist; the separate synthetic regression uses the default warehouse. This does not access or validate the full historical CSVs.
+The [M3 notes](olist-m3-execution-notes.md) record the local full-data check: 1,550,922 Bronze/Silver rows across nine sources, 11 models, 56 tests and all 112,650 order-item keys retained. [PR #4](https://github.com/CandyCheng-git/end-to-end-sales-analytics-pipeline/pull/4) contains the Silver implementation and fixture CI.
 
-M4/M5 will extend the fixture tests with Gold grain, KPI and failure-case assertions while independently checking full original data locally. The [milestone tracker](portfolio-next-steps.md) is the authority for acceptance gates.
+[Python tests](../.github/workflows/unit-tests.yml) run separately. [dbt CI](../.github/workflows/dbt-silver.yml) uses `scripts/ci_olist_fixtures.py` to populate `data/ci/sales.duckdb`, setting `DBT_DUCKDB_PATH` for the Olist build. The synthetic demo uses the default database. Neither CI job uses the full historical Olist CSVs.
+
+M4–M5 will add Gold checks, local reconciliation and variance analysis. See the [milestone plan](portfolio-next-steps.md).
 
 ## Implemented synthetic regression path (M0)
 
@@ -77,4 +73,4 @@ These observed exported rows were verified against the included synthetic data a
 - Local DuckDB is a warehouse analogue; execution is manual/Compose, without scheduling, retry or production orchestration.
 - Raw Olist files, generated warehouse and report data remain local. Recheck licence/redistribution permissions before release.
 
-The project is a local proof of concept, with inspectable transformations, grain, lineage and evidence; future business insights must be demonstrated on validated historical data rather than assumed.
+Databricks, incremental loading, monitoring and production orchestration are future work.

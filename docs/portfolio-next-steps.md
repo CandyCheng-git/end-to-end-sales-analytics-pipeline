@@ -1,12 +1,12 @@
 # Olist migration — detailed portfolio milestone plan
 
-> **Plan revised 2026-12-18 (documentation draft; execution status unchanged since 2026-11-11).** M0–M3 are completed with local evidence; M3 was merged in [PR #4](https://github.com/CandyCheng-git/end-to-end-sales-analytics-pipeline/pull/4) and has passing GitHub Actions Python/dbt fixture CI. **M4–M9 are not completed.** This file is the canonical task tracker. Do not confuse full-Olist local evidence with small-fixture GitHub CI.
+> Updated 18 December 2026. M0–M3 are complete; M4–M9 remain planned. M3 merged in [PR #4](https://github.com/CandyCheng-git/end-to-end-sales-analytics-pipeline/pull/4) on 11 November. Full Olist data was checked locally; CI uses synthetic fixtures.
 
 ## Goals, scope and delivery strategy
 
 - **Main dataset:** [Brazilian E-Commerce Public Dataset by Olist](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce) — nine related source CSV files containing anonymised historical e-commerce activity. The original synthetic CSV and pipeline remain available for regression testing.
 - **Current stack:** Windows + VS Code; Conda (Miniforge) in Docker; Python 3.12, DuckDB, dbt Core / dbt-duckdb, SQL, pytest and GitHub Actions.
-- **First release (portfolio v1.0):** M0–M6; reproducible local ingestion, tested dimensional models, documented business metrics, decision-ready findings and a reproducible Power BI report. See [proposed business requirements](business_requirements.md) and [draft metric contract](metric_definitions.md).
+- **First release (portfolio v1.0):** M0–M6; reproducible local ingestion, tested dimensional models, documented business metrics, findings and a Power BI report. See [business questions](business_requirements.md) and [metric definitions](metric_definitions.md).
 - **Extensions:** M7 marketing acquisition funnel, M8 Databricks / Delta Lake, M9 incremental processing and performance benchmarking. M8 may be prioritised ahead of M7 when cloud-platform evidence is more valuable.
 - **Indicative schedule:** 8–12 hours/week; weeks are estimates, not fixed deadlines. Scope and data-quality findings may change effort.
 - **Definition of complete:** code and documentation committed, run instructions reproducible, outputs validated, limitations recorded, and the relevant automated or manual checks actually passed.
@@ -131,84 +131,76 @@ Do **not** join order items directly to payments, reviews or raw geolocation and
 
 ## M4 — Gold star schema and business metrics
 
-**Status:** Planned · **Estimate:** 2–3 weeks at 8–12 hours/week · **Depends on:** M3 and approval of the draft contracts.
+Planned · 2–3 weeks (8–12 hours/week) · Requires M3 and agreement on the [business questions](business_requirements.md) and [metric definitions](metric_definitions.md).
 
-**Business objective:** Enable reliable comparison of observed delivered-item GMV, order volume, basket value, product/seller contribution, repeat purchasing and delivery experience. Implement BQ1–BQ5 in the [business requirements](business_requirements.md) using the [metric contract](metric_definitions.md), not ad hoc sums or a generic "revenue" field.
+The aim is to make sales, payments, repeat purchases and delivery metrics available at the right grain.
 
-**Proposed work (none of the implementation gates below has been completed):**
-- [ ] Review and approve the drafted business requirements and metric definitions: K01–K12, BRL, purchase-date window, delivered-status and metric-specific eligibility sets. Agree on scope/exclusions before writing SQL.
-- [ ] Implement isolated Olist fact/dimension models under a dedicated Olist marts path using collision-safe `fct_olist_*`, `dim_olist_*` names; preserve existing synthetic marts. Use the model-grain table in the metric contract. Implement separate order-grain item/payment/review summaries.
-- [ ] Implement documented KPI populations, flags, daily sales mart and independent Silver-grain reconciliation queries. Keep all transaction facts; use eligibility flags for metrics rather than deleting exceptions.
-- [ ] Add key, relationship, amount and anti-fanout tests; extend the existing deterministic fixture workflow with minimum Gold assertions (M5 broadens coverage).
-- [ ] Verify full original Olist data locally, repeat for the same captured input hashes, record run results in planned `docs/olist-m4-execution-notes.md` and review the PR before merge.
+### Tasks
 
-**Deliverables:** Reviewed contracts, Gold dbt SQL/YAML and grains/lineage, dedicated order-level summaries, daily mart, source-grain reconciliation queries, minimum fixture assertions, local closeout evidence. No code or Gold outputs exist merely because this plan is drafted.
+- [ ] Review K01–K12: currency, dates, status filters and eligible order sets.
+- [ ] Build separate item, order and payment facts and their dimensions, using the `fct_olist_*` and `dim_olist_*` names. Aggregate items, payments and reviews separately before joining to orders. Leave the synthetic marts alone.
+- [ ] Add eligibility flags, daily sales mart and reconciliation queries against Silver. Keep facts for excluded orders.
+- [ ] Add dbt key, relationship, amount and fanout tests. Extend the fixture CI to cover Gold.
+- [ ] Run Gold twice locally on the same source files, record hashes and results in `docs/olist-m4-execution-notes.md`, then review and merge the PR.
 
-**Measurable acceptance gates (all must pass):**
+### Done when
 
-| Gate | Required proof |
-| --- | --- |
-| Contract | Every Must business question maps to a model, defined KPI and planned report output; K01–K12 definitions approved with explicit population and attribution. |
-| Grain and coverage | Zero duplicate or null required fact/dimension keys and zero unexplained mandatory relationship failures. All three transactional fact row counts match their respective Silver sources; optional exceptions retained and counted. |
-| Financial correctness | Item/payment native-grain counts and totals unchanged by enrichment. Independent Silver queries reproduce Gold counts exactly and monetary totals to the cent (exact cents before display rounding); ratios use identical unrounded inputs and display rounding. Compare matched payment differences separately; no unexplained join inflation. |
-| Reproducibility | Two full local Gold runs on the same hashed source snapshot produce identical keys, eligible populations and KPI totals; record date/segment checks as defined in the contract. |
-| Regression | Minimum Gold fixture assertions and existing Silver, synthetic and Python CI checks pass for the reviewed change; record run IDs/results and distinguish fixture versus full-data evidence. M4 PR reviewed/merged. |
+- The agreed KPI definitions and models cover BQ1–BQ5.
+- Required fact and dimension keys are unique and non-null. Mandatory relationships hold; fact counts match Silver, and optional exceptions are counted.
+- Item and payment counts and sums are unchanged by joins. Independent Silver queries match Gold counts exactly, money to the cent and rates/averages using the same unrounded inputs. Explain differences in matched payment amounts; no unexplained join inflation.
+- Both full-data runs return the same keys, eligible counts and KPI totals, including the period and segment checks in the metric definitions.
+- New Gold fixture checks and the existing Silver, synthetic and Python checks pass. Record local results separately from CI and merge the reviewed PR.
 
-**Optional agent skill:** If locally available, use `validate-data` to help propose reconciliation SQL, edge-case fixtures and failed-check investigation. Confirm its actual instructions/version first; audit every assertion manually and execute it independently of the agent. It is not a replacement for tests or evidence. No skill installation or execution is evidenced by this task.
+Output: dbt SQL/YAML, Gold marts, tests, reconciliation queries and M4 closeout notes.
 
-**Suggested commit:** `feat(dbt): build Olist gold marts and define verified KPIs`
+If installed locally, `validate-data` can help draft reconciliation queries and fixture cases. Check the skill version and verify the tests manually. It has not been run yet.
 
-## M5 — Data quality, end-to-end testing, CI and business analysis
+## M5 — Data quality, CI and business analysis
 
-**Status:** Planned · **Estimate:** 1–2 weeks · **Depends on:** M2–M4; M4 must meet minimum Gold validation before any reported insights.
+Planned · 1–2 weeks · Requires M2–M4, including Gold reconciliation.
 
-**Business objective:** Make Gold results trustworthy, then identify observed sales changes and prioritise investigations using comparable periods and transparent coverage. Do not interpret variance as causal impact.
+### Tasks
 
-**Tasks:**
-- [ ] Expand Python unit/integration coverage for missing/malformed CSVs, schema/row validation, transactional rollback, rerun behaviour and ingestion audit outputs where gaps remain (do not duplicate passing M2 checks).
-- [ ] Expand M4's Gold fixture gates (multi-item/payment/review, multi-seller, repeated customer identity, missing children/dates/category, invalid amounts and zero denominator/boundary cases). Include negative cases verifying that a broken key or deliberately inflated join fails validation.
-- [ ] Extend [existing Silver CI](../.github/workflows/dbt-silver.yml) or add a Gold workflow using the isolated fixture warehouse. Keep the [Python workflow](../.github/workflows/unit-tests.yml) and synthetic regression. Document how to rerun failed checks, record coverage limits and do not download full Olist CSVs in GitHub CI.
-- [ ] Build a full-data quality summary locally: source hashes, grain/relationship checks, eligible/excluded order counts and explanations, matched payment discrepancy, repeat-run totals. Maintain severity rules: key/critical reconciliation failures block release; accepted source exceptions are counted and disclosed.
-- [ ] Apply the metric contract's month-on-month variance, volume/AOV bridge and category/seller contributions using two comparable complete months. Reconcile effects to total GMV change; check zero-baseline cases. Analyse observed repeat-customer and delivery/review patterns, with group sizes and limitations.
-- [ ] Prepare at least three distinct candidate business observations with reproducible query, comparison period, magnitude, caveats and proposed decision; retain inconclusive results honestly. Prepare planned `docs/olist-m5-execution-notes.md` and `docs/business_insights.md` for M6.
+- [ ] Fill gaps in Python ingestion tests for malformed/missing CSVs, schema validation, rollback, reruns and audit output. Keep the existing M2 tests.
+- [ ] Extend Gold fixtures to cover multiple items/payments/reviews/sellers, repeat customers, missing children/dates/categories, invalid amounts, zero denominators and period boundaries. Include an intentionally broken key or inflated join.
+- [ ] Extend the [Silver workflow](../.github/workflows/dbt-silver.yml) or add a Gold workflow using the isolated fixture database. Retain [Python tests](../.github/workflows/unit-tests.yml) and the synthetic regression. Document how to rerun failed checks.
+- [ ] Rerun the full dataset locally. Record hashes, grain/relationship checks, eligible and excluded counts, matched payment differences and repeated-run totals. Key or reconciliation failures block release; count accepted source exceptions.
+- [ ] Compare two complete months using the GMV, order-volume/AOV and category/seller calculations in the metric definitions. Check zero baselines and document repeat-purchase and late-delivery/review patterns with group sizes.
+- [ ] Record at least three findings or inconclusive investigations, including the query, period, magnitude, caveat and proposed next step, in `docs/business_insights.md` and `docs/olist-m5-execution-notes.md`.
 
-**Optional agent skills (not executed or included as CI dependencies):**
-- `validate-data`: use, if available locally, to review fixture coverage, reconcile totals/denominators and investigate exceptions. Manually verify source queries and actual pass/fail logs.
-- `variance-analysis`: use, if available locally, only after verified Gold outputs; request period/segment variance decomposition and evidence-linked candidate explanations. Check that the order-volume/AOV bridge and segment contributions reconcile, test alternative explanations and reject unsupported causal or revenue-uplift claims. Record skill version and reviewed artefacts if used; otherwise perform the same analysis manually.
+Use `validate-data` for fixture coverage and reconciliation, and `variance-analysis` after Gold passes its checks. Both are optional local tools, not CI dependencies. Record the version if used and verify calculations against SQL; otherwise do the checks manually. Neither skill has been run for M5.
 
-**Deliverables:** Extended fixture workflow/tests, quality summary and recovery guide, local full-data check record, reproducible variance analysis queries/results and draft insights.
+### Done when
 
-**Measurable acceptance gates:**
-- Positive fixture gates and existing regressions pass; an intentional negative case demonstrates a non-zero failing check. Failed required checks make the workflow fail; configure branch protection separately if merge blocking is required.
-- All M4 invariants hold in the local re-run; monetary total/delta and count reconciliations match the metric contract; no unexplained join duplication. Exceptions and population coverage are quantified.
-- Both variance effects and mutually exclusive category/seller contributions reconcile to the eligible GMV delta (BRL 0.01 display tolerance, rounding explained); undefined comparisons clearly labelled. At least three evidence-linked observations or explicitly inconclusive investigations are documented, with no fabricated outcomes.
-- Recorded local evidence, fixture CI results and reviewed M5 PR; M6 starts only with certified Gold inputs.
+- Gold fixtures and existing regressions pass in CI; a deliberate negative test fails as expected. If merge blocking is needed, configure branch protection separately. CI must not use the original CSVs.
+- Full-data rerun still passes M4 checks, with counts and totals reconciled and exceptions explained.
+- Order-volume/AOV effects and separate category/seller contributions reconcile to total GMV change within BRL 0.01 at display precision. Explain rounding and label comparisons that are undefined.
+- At least three investigations are documented, including any inconclusive results. The analysis is descriptive, not evidence of causation or uplift.
+- Local results and CI runs are recorded; the M5 PR is reviewed and merged.
 
-**Suggested commit:** `ci: expand Gold validation and reconcile business variance`
+Output: expanded tests/workflow, local QA and recovery notes, analysis queries/results and draft findings.
 
 ## M6 — Power BI and portfolio v1.0
 
-**Status:** Planned · **Estimate:** 2 weeks · **Depends on:** M4 validated Gold and M5 data-quality/analysis acceptance.
+Planned · 2 weeks · Requires M4 and M5 to pass.
 
-**Business objective:** Turn verified metrics and observations into actionable, accurately labelled decision support for the proposed marketplace audience.
+### Tasks
 
-**Tasks:**
-- [ ] Export validated Gold facts/dimensions for Power BI Desktop (or connect directly if practical). Document extraction, refresh, version and source-licence restrictions; avoid shipping raw records in report files without permission.
-- [ ] Configure one-to-many dimension-to-fact relationships and DAX at intended grains. Recalculate distinct counts, AOV and rates in the selected context; never sum non-additive measures across dates or expose order-grain totals under product/seller filters.
-- [ ] Build three pages: Executive Sales Overview (BQ1/BQ3, BQ5 reconciliation detail), Product & Seller Performance (BQ2) and Delivery & Customer Experience (BQ4). Label purchase period, BRL, eligible populations and relevant coverage/exclusions.
-- [ ] Compare report values to independent Gold reference queries for the whole window, a complete month, category and seller (item measures only). Test empty filters, zero denominators and cross-filter behaviour.
-- [ ] Publish at least three supported observations with query/visual, metric, comparison, caveat and recommended next action in `docs/business_insights.md`. Include screenshots only from the completed report; distinguish proposed actions from measured business impact.
-- [ ] Document report regeneration, refresh and limitations, write planned `docs/olist-m6-execution-notes.md`, update README to reflect verified outputs and seek v1.0 review.
+- [ ] Export Gold facts/dimensions to Power BI Desktop or document a verified connection. Record extraction, version, refresh steps and licence restrictions.
+- [ ] Use one-to-many relationships and DAX measures at the intended grain. Recalculate ratios and distinct counts after filtering; don't duplicate order amounts under seller/category filters.
+- [ ] Build Executive Sales Overview (BQ1/BQ3, BQ5 reconciliation detail), Product & Seller Performance (BQ2) and Delivery & Customer Experience (BQ4).
+- [ ] Check every headline measure against independent Gold queries for the full period, a complete month, category and seller where applicable. Test blank filters, zero denominators and cross-filter behaviour.
+- [ ] Publish at least three supported findings in `docs/business_insights.md` with queries/visuals, comparisons, caveats and suggested actions. Save screenshots from the finished report only.
+- [ ] Write `docs/olist-m6-execution-notes.md`, update README, and document report regeneration and refresh.
 
-**Deliverables:** Planned `powerbi/olist_sales_analytics.pbix` (or version-controlled Power BI project), lawful shareable screenshots/report, validated exports or documented connection, DAX and reconciliation evidence, business insights and reproducibility instructions.
+### Done when
 
-**Measurable acceptance gates:**
-- All three report pages exist and cover BQ1–BQ4; BQ5 reconciliation is discoverable. Each shown KPI has the agreed definition and filter context. Source amount/coverage limitations and no-data states are visible.
-- Every headline KPI matches its reference query in applicable test slices: counts exact; monetary displays within BRL 0.01; rate/average numerator, denominator and rounding agree. No duplicated sums or unsupported order-level category/seller attribution.
-- At least three evidence-based distinct insights are reproducible; if evidence is inconclusive, label it, investigate further or seek an explicit scope revision before release rather than invent a result to meet the target. A reviewer can rerun the data preparation and refresh/open the report using the documented input requirements.
-- Review and merge M6; release v1.0 only when all core gates are evidenced and redistribution terms are confirmed.
+- All three pages are available with visible purchase period, BRL, filters, eligible populations, coverage and no-data states. BQ5 is discoverable.
+- Counts match the Gold queries exactly; money agrees within BRL 0.01 at display precision; rate/average inputs and display rounding agree. No duplicated sums or unsupported seller attribution.
+- At least three distinct, reproducible findings are included. If there aren't enough supported findings, investigate further or agree on a scope change before release.
+- A reviewer can reproduce the data and refresh the report. Confirm redistribution terms, review and merge the PR, then release v1.0.
 
-**Suggested commit:** `feat(bi): deliver Olist Power BI dashboard and portfolio evidence`
+Output: `powerbi/olist_sales_analytics.pbix` (or a versioned Power BI project), shareable screenshots, export/connection instructions, DAX checks and findings.
 
 ## M7 — Olist marketing funnel (optional)
 
@@ -254,22 +246,10 @@ Do **not** join order items directly to payments, reviews or raw geolocation and
 
 ---
 
-## Immediate next actions (M3 complete → M4)
+## Next steps
 
-1. Check local Windows `git status` and compare the current branch with remote `main`. Earlier M3 checkout was blocked by Windows/OneDrive Git locks; current local state is unverified. If still blocked, resolve the lock safely, preserve local work, and do not blindly remove locks or restore tracked files.
-2. Review the draft [business requirements](business_requirements.md) and [metric contract](metric_definitions.md) before SQL; explicitly approve eligibility, grains and KPI definitions.
-3. Start an Olist-specific M4 feature branch from up-to-date `main` once approved; implement separate order/item/payment facts, dimensions and child summaries.
-4. Validate local full historical data and synthetic fixture CI independently. Only after M4 passes, expand quality gates and perform M5 variance analysis; then build the M6 report.
-5. Preserve the 11-row synthetic Compose baseline and keep raw Olist files, DuckDB warehouses and credentials out of Git.
+1. Make sure the local branch is clean and up to date with `main`. If Windows/OneDrive Git locks recur, resolve them without losing local changes.
+2. Review the [business questions](business_requirements.md) and [metric definitions](metric_definitions.md).
+3. Start M4 on a feature branch, then validate the Gold models locally and in fixture CI before moving to M5.
 
-## Maintenance and evidence rules
-
-- Update status to **In Progress** only once work actually starts; mark **Completed** only after the stated acceptance checks are evidenced.
-- Keep README short; track full tasks, dependencies and decisions here. Use standalone architecture, data dictionary, metric definitions and business insights documents as they become real.
-- Suggested commits are examples, **not** a claim that these Git commits exist.
-- Dataset usage: attribute the Olist source, confirm the current Kaggle licence and redistribution terms before publishing derived data or charts, avoid uploading raw files by default, and never commit secrets.
-- Evidence now covers Olist Silver models and fixture-based GitHub Actions CI, **not** Olist Gold facts/KPIs, full-Olist GitHub-hosted execution, a Power BI report, Databricks pipeline, production monitoring or scalable streaming.
-
-## CV integrity rule
-
-Describe **only completed and verified** capabilities. M1 profiling, M2 Bronze and M3 Silver now have execution and code-review evidence; GitHub CI verifies a **synthetic fixture**, not the full Olist snapshot. Do **not** claim completed Olist Gold KPIs, Power BI, Databricks, incremental processing or production deployment.
+Keep the original 11-row sample working. Update the tracker only when work starts or the listed checks pass. Record full-data results separately from CI, keep raw CSVs, generated databases and credentials out of Git, and check dataset redistribution terms before publishing reports.

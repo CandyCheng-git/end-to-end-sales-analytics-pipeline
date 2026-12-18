@@ -1,18 +1,18 @@
-# Olist metric definitions — proposed Gold contract
+# Olist metric definitions
 
-**Status:** Draft for M4 approval (2026-12-18). Implementations, KPI values, tests and BI outputs are not yet evidenced. This is the canonical proposed metric contract; the [business requirements](business_requirements.md) explain why the metrics are needed. Review these policy choices before writing any Gold SQL.
+Draft, 18 December 2026. Agree on these definitions before writing the Gold SQL. See the [business questions](business_requirements.md) for context. No KPI values have been calculated yet.
 
-## Shared rules
+## Calculation rules
 
-- **Time:** Use the date portion of `order_purchase_timestamp` for all primary transaction, customer, payment and delivery/review cohort metrics. Treat source timestamps as naive local recorded values (no invented timezone conversion). A period is a half-open interval [start date, end date); use complete, equally scoped periods for comparisons. Record min/max dates and apparent partial months, and exclude incomplete comparison periods unless explicitly labelled. Source boundary completeness remains an assumption to investigate.
-- **Currency:** BRL, using source Silver `DECIMAL(18,2)` prices, freight and payment values; sum in sufficient fixed-point precision. Round ratios/averages only for display. Currency totals must reconcile to the cent; net revenue, tax, profit, commission, refunds and discounts are not derivable from this contract.
-- **Status:** Use Silver's normalised `order_status = 'delivered'` for primary commercial and experience measures. Retain all statuses in facts and report exclusion counts. Delivery-date anomalies are not used to override status.
-- **Missingness:** No missing source money or missing review is treated as zero. Preserve facts and expose flags for missing child records, invalid/negative amount, missing date/identity and category/geographic coverage. Test whether such exceptions exist; do not assume they do. Return NULL/not available for undefined ratios (zero denominator) and for changes/averages with insufficient coverage; display zero only for a measured zero in an eligible population. Report zero eligible records explicitly; no-data monetary totals must be distinguishable from a measured zero.
-- **Filter context:** Whole-order metrics are filtered by purchase date, order attributes and order-linked geography or customer identity. Category/seller filters apply to item measures and distinct contributing orders only; do not expose order-level AOV, payments, delivery or reviews under a category/seller slice without a separately reviewed allocation. Distinct order/customer counts and ratios are non-additive; recompute at the selected grain, not by adding daily or category counts.
+- **Dates:** Use the date of `order_purchase_timestamp` for all primary measures. Keep source timestamps as recorded (no timezone conversion). Use [start, end) periods; record min/max dates and flag or exclude partial months before comparison.
+- **Currency:** BRL. Preserve fixed-point precision from Silver's `DECIMAL(18,2)` prices, freight and payments; round ratios only for display. Reconcile money to the cent. These measures cannot establish net revenue, profit, commission, taxes, refunds or discounts.
+- **Status:** Use `order_status = 'delivered'` for the main measures. Keep all statuses in facts; flag anomalies rather than overriding the source status.
+- **Missing data:** Retain rows and count missing or invalid amounts, children, identities, dates and lookup matches. Return NULL for undefined or unsupported measures; distinguish zero eligible rows from an actual zero amount. Do not treat missing money or reviews as zero.
+- **Filters:** Whole-order measures use purchase date, order attributes, order-linked geography or customer identity. Category/seller filters apply only to item measures and distinct contributing orders unless an allocation rule is separately agreed. Recompute ratios and distinct counts at the selected grain; do not sum across dates or categories.
 
-### Explicit eligible populations
+### Eligible orders
 
-These are proposed named sets, implemented as independently validated flags/queries rather than destructive filters.
+All sets below are at order grain. Use flags or separate queries, not row deletion.
 
 | Set | Grain | Criteria |
 | --- | --- | --- |
@@ -25,9 +25,9 @@ These are proposed named sets, implemented as independently validated flags/quer
 | L — delivery-date-eligible orders | order_id | D with actual and estimated customer delivery dates present and both calendar dates at or after purchase date |
 | R — reviewed orders | order_id | D with at least one valid review score (integer 1–5) at the preserved review-pair grain |
 
-Report counts for D, each subset, and the reasons an otherwise delivered order (or a delivered status with missing purchase date) was excluded. Overlapping exception flags are not additive. No payment-type exclusion is proposed solely because the payment type seems unusual; audit and document it instead.
+Count D and each subset. Report exclusion reasons, including delivered orders with missing purchase dates. Flags can overlap, so do not add their counts. Investigate unusual payment types rather than automatically excluding them.
 
-## Priority KPI contracts
+## KPIs
 
 | ID / metric | Formula | Source and grain | Eligibility / validation |
 | --- | --- | --- | --- |
@@ -44,18 +44,18 @@ Report counts for D, each subset, and the reasons an otherwise delivered order (
 | K11 Review coverage (%) | 100 × COUNT(R) / COUNT(D) | `stg_olist_order_reviews`, aggregated to order | D (including unreviewed orders), NULL if none. Reconcile counts to distinct valid reviewed order IDs. |
 | K12 Order-weighted review score (1–5) | AVG(order_review_mean), where order_review_mean = AVG(valid review scores on that order) | Preserved (review_id, order_id) records, then order grain | R; each reviewed order receives one weight, regardless of number of reviews; invalid scores counted, never imputed. Compare late/on-time only on L ∩ R and report group sizes/coverage. |
 
-The eight delivered orders missing actual delivery dates and six canceled orders with actual delivery dates in M3 are historical evidence, not current K10 results. See [M3 evidence](olist-m3-execution-notes.md). Delivery measures do not infer seller responsibility.
+M3 found eight delivered orders without actual delivery dates and six canceled orders with actual delivery dates. See [M3 notes](olist-m3-execution-notes.md). These are source exceptions, not late-delivery results or evidence of seller responsibility.
 
-## Change and contribution metrics (M5)
+## Monthly comparison (M5)
 
 - **Period variance:** K01(current) − K01(base). Relative variance = 100 × absolute variance / K01(base); NULL if base is zero or absent. Use two comparable purchase periods and identical filter semantics and eligibility.
-- **Volume/AOV bridge:** with full-precision AOV A and GMV-eligible order count N, calculate volume effect = (N1 − N0) × A0 and basket effect = N1 × (A1 − A0). Their sum equals GMV1 − GMV0 algebraically when both AOVs exist. This allocates the interaction to basket effect; not a causal driver estimate. Reconcile at display precision (BRL 0.01), retain exact arithmetic or separately explain rounding; do not fill missing AOV when a period has zero eligible orders.
+- **Volume/AOV bridge:** with full-precision AOV A and GMV-eligible order count N, calculate volume effect = (N1 − N0) × A0 and basket effect = N1 × (A1 − A0). Their sum equals GMV1 − GMV0 algebraically when both AOVs exist. The basket effect includes the interaction. This is a decomposition, not a causal estimate. Reconcile at display precision (BRL 0.01), retain exact arithmetic or separately explain rounding; do not fill missing AOV when a period has zero eligible orders.
 - **Category/seller contribution:** change in K01 per category or seller across the same periods; include categories with no eligible items in one period as zero contribution if the period is fully covered. Sum the mutually exclusive contributions to total GMV variance. GMV share = 100 × segment K01 / overall K01 in the same date/order scope; NULL when denominator is zero. Do not add category and seller breakdowns together. Use original category IDs/names plus mapping status; show missing and untranslated buckets, not invented translations.
 - Compare late/on-time review score using L ∩ R; show group sizes and reviewed-order coverage separately for each group. Avoid causal language or small-sample rankings. If sample size/coverage is too limited, flag the observation rather than make a recommendation.
 
 ## Proposed Gold grain and relationships
 
-All names below are **planned** and Olist-specific to avoid collisions with existing synthetic marts.
+Planned names use the Olist prefix to avoid collisions with the synthetic marts.
 
 | Model | Unique grain | Purpose / join |
 | --- | --- | --- |
@@ -73,12 +73,12 @@ All names below are **planned** and Olist-specific to avoid collisions with exis
 
 Use one-to-many dimension-to-fact relationships, single-direction filtering in BI; keep facts separate. Use order attributes or one-row/order summaries when enriching items/payments, never raw child-to-child joins. Do not copy order-level amounts into item-grain facts or sum them there.
 
-## Validation and evidence plan
+## Checks before using the metrics
 
-- Validate key uniqueness/non-null, mandatory relationships and unchanged all-row fact counts against Silver. Keep missing child records via LEFT JOIN. Validate dimension keys and ensure joins preserve item/payment counts and decimal totals; document any new exceptions.
-- Independently compute D/G/F/P/C/U/L/R and every KPI from Silver at its native grain. Compare outputs for whole snapshot, at least one complete month, a category and a seller (item metrics only). Counts must equal; monetary sums must match to BRL 0.01 at displayed precision (exact cents before rounding); rates/averages must match the same unrounded numerator/denominator and display rounding. Check zero/empty denominators separately.
-- Use deterministic synthetic fixtures for multi-item/multi-payment/multi-review orders, repeated customer identities, multiple sellers, missing children, unknown category/ZIP, missing/inconsistent delivery dates, zero denominators and period boundaries. Include an intentional fanout or failing assertion in a negative-test case. Verify rejection or documented exclusions according to the contract; no false success from a missing population.
-- Reconcile Gold twice locally with the same original nine-file snapshot and captured ingestion hashes; record SQL, model/test results, population counts, exclusions and output totals in planned M4/M5 execution evidence. CI tests synthetic fixtures only; do not report them as full-data certification.
-- In BI validate DAX and filter context against the same Gold reference queries (whole-window and month, category and seller where eligible). Record checks and actual output only after running them.
+- Check required keys for nulls and duplicates, validate mandatory relationships, and match fact counts to Silver. LEFT JOIN optional children. Enrichments must preserve item/payment counts and decimal totals; record new exceptions.
+- Recalculate all eligible sets and KPIs directly from Silver. Compare the full snapshot, at least one complete month, and a category and seller for item metrics. Counts must match exactly; money must match to the cent before rounding. Compare the unrounded numerator and denominator of rates/averages, then check display rounding and zero denominators.
+- Test fixtures covering multiple items/payments/reviews/sellers, repeat buyers, missing children, unknown category/ZIP, invalid amounts, missing or inconsistent delivery dates, empty denominators and date boundaries. Add a deliberate fanout or failing assertion; confirm the check fails. Verify expected exclusions.
+- Run Gold twice locally on the same nine files and record their ingestion hashes. Save queries, test logs, eligible/excluded counts and totals in the M4/M5 notes. CI uses synthetic fixtures only.
+- Compare the Power BI DAX results with the same Gold reference queries for the whole window, a month, category and seller where applicable.
 
-Dataset limits and intended decisions are explained in [business requirements](business_requirements.md). Scope and acceptance gates live in the [milestone tracker](portfolio-next-steps.md).
+See the [milestone plan](portfolio-next-steps.md) for release checks.
