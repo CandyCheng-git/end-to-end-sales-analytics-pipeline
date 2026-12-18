@@ -182,7 +182,7 @@ Type casting and global coordinate ranges passed, but detailed business-rule val
 - [x] Synthetic regression: 22/22 successful
 - [x] Order-item multi-table join cardinality audit: 112,650 / 112,650
 - [ ] GitHub-hosted validation against full Olist CSV data (not included in repo)
-- [ ] PR reviewed and merged (separate integration step)
+- [x] PR reviewed and merged ([PR #4](https://github.com/CandyCheng-git/end-to-end-sales-analytics-pipeline/pull/4), 2026-11-11; separate integration step)
 
 **Conclusion:** M3 implementation and local validation acceptance are evidenced. M4 should define business metrics and fact-table grain before implementing revenue, payment reconciliation, repeat-customer KPIs and seller performance. Do not directly join multiple one-to-many payment/review tables onto order items.
 
