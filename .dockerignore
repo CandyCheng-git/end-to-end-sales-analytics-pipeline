@@ -10,3 +10,6 @@ dbt/logs/
 
 # Olist raw dataset: keep local, never commit or bake into the Docker image
 data/raw/olist/
+
+# Private study notes (local only)
+private-notes/
