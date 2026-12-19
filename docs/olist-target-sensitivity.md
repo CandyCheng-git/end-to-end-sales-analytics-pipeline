@@ -11,7 +11,7 @@ This is a standalone read-only analysis of the existing Olist Bronze/Silver ware
 - The four sources used here are orders, order items, products and category translation. The analysis requires their ingestion audit rows, staging models and `analytics.int_olist_products_enriched`. It does not join payments or reviews to items.
 - Close GUI clients holding a write lock on the warehouse. The analysis opens it with `read_only=True`; it neither creates nor refreshes warehouse tables.
 
-Run all commands below from the repository root, with the project's Python environment active. There are no machine-specific Python paths or dependencies on local private notes.
+Run all commands below from the repository root. Activate the project's Python environment for local Python commands; the Docker option uses Python inside the image. There are no machine-specific Python paths or dependencies on local private notes.
 
 ## Run a comparison
 
@@ -20,7 +20,7 @@ Explicitly choose the first of three evaluation months. The preceding three cale
 ```powershell
 python scripts/analyze_olist_sensitivity.py `
   --evaluation-start 2018-05 `
-  --coverage-note "Historical snapshot: Feb-Jul have daily observations; Aug tail and sparse Sep-Oct excluded. External completeness and cohort finality are unconfirmed." `
+  --coverage-note "Historical snapshot: Feb-Jul have daily activity; Aug tail and sparse Sep-Oct excluded. External source completeness and delivery-cohort finality unconfirmed." `
   --output-dir data/processed/olist/sensitivity-run-1
 ```
 
@@ -34,6 +34,70 @@ python scripts/analyze_olist_sensitivity.py --warehouse data/warehouse/sales.duc
 These are **explicit, exploratory period choices**. Calendar-month boundaries and daily activity do not independently establish extraction completeness or final delivery status. The historical snapshot's late-August activity falls sharply, and September–October contain sparse non-delivered records; the example avoids that tail. A different snapshot needs its own documented assessment. Do not copy the note as evidence for uninspected data.
 
 `--coverage-note` is required and cannot be blank. It records the analyst's evidence and limitations; it is not a certification flag. The program rejects selected months absent from the source and never silently chooses a different window. `coverage.csv` reports observed day counts, first/last purchase dates and delivered counts across all source months. Missing calendar days require review; they are not automatically imputed or interpreted as extraction failures. All outputs carry a **Share with caveats** assessment. Formal target generation still requires the metric contract's coverage confirmation.
+
+## Run with Docker Compose
+
+Start Docker Desktop with its Linux engine (or use Docker Engine with Compose), then run this PowerShell command from the repository root. It uses the same existing local CSVs and Bronze/Silver warehouse as the native Python command:
+
+```powershell
+docker compose run --rm --build pipeline python scripts/analyze_olist_sensitivity.py `
+  --evaluation-start 2018-05 `
+  --coverage-note "Historical snapshot: Feb-Jul have daily activity; Aug tail and sparse Sep-Oct excluded. External source completeness and delivery-cohort finality unconfirmed." `
+  --output-dir data/processed/olist/sensitivity-docker-run-1
+```
+
+`--build` rebuilds the image so it contains the current script. The first build downloads the base image and installs the Conda environment; later builds can reuse cached layers. `--rm` removes the one-off container after it exits. Supplying `python scripts/analyze_olist_sensitivity.py ...` overrides the `pipeline` service's normal synthetic ingestion/dbt/export command; it does not run that default pipeline first.
+
+Compose mounts host `./data` at `/app/data`. Relative analysis paths therefore resolve to the existing local inputs, and outputs persist on the host at `data/processed/olist/sensitivity-docker-run-1/` after the container is removed. The script opens DuckDB read-only; the shared data mount itself is writable to allow exports. Original CSVs, warehouse files, generated outputs and private notes are excluded from the image build context. Choose a new output directory for each rerun, and close any competing warehouse writer before starting.
+
+The Python environment on the host is not needed for this Docker run. If Docker reports that its engine/pipe is unavailable, start the Linux engine and confirm that `docker version` reports both client and server. If it cannot find the script, rebuild the image from the current checkout.
+
+### Compare Docker and native Python outputs
+
+Use the same code, CSV snapshot, warehouse, selection and coverage note for both runs, with different output directories. Compare parsed JSON and CSV records rather than raw cross-platform file checksums: Windows and Linux can produce different text line endings. Execution timestamps, runtime versions and manifest output checksums are metadata, not analysis results.
+
+The following PowerShell example compares a native run at `sensitivity-run-1/` with the Docker run above. Adjust the first directory to your native run's actual location. It checks every scenario/category/rank/comparison in `results.json`, all five CSV exports, the SQL and the shared provenance fields. A failed check exits nonzero.
+
+```powershell
+@'
+import csv, json, sys
+from pathlib import Path
+
+native, container = map(Path, sys.argv[1:])
+def load_json(root, name):
+    return json.loads((root / name).read_text(encoding="utf-8-sig"))
+def load_csv(root, name):
+    with (root / name).open(encoding="utf-8-sig", newline="") as stream:
+        reader = csv.DictReader(stream)
+        return reader.fieldnames, list(reader)
+
+if load_json(native, "results.json") != load_json(container, "results.json"):
+    raise SystemExit("Analysis results differ")
+for name in ["category_scenarios.csv", "scenario_summary.csv", "rank_movements.csv",
+             "actual_only.csv", "coverage.csv"]:
+    if load_csv(native, name) != load_csv(container, name):
+        raise SystemExit(f"CSV records differ: {name}")
+if (native / "monthly_actuals.sql").read_text() != (container / "monthly_actuals.sql").read_text():
+    raise SystemExit("Monthly SQL differs")
+left, right = [load_json(root, "manifest.json") for root in [native, container]]
+for key in ["script_sha256", "analysis_version", "target_versions", "baseline_months",
+            "evaluation_months", "uplift_pct", "simulated_targets", "coverage_note", "sources",
+            "warehouse_sha256_before", "warehouse_sha256_after"]:
+    if left[key] != right[key]:
+        raise SystemExit(f"Provenance differs: {key}")
+if left["warehouse_sha256_before"] != left["warehouse_sha256_after"]:
+    raise SystemExit("Warehouse changed")
+print("All analysis results, CSV records and shared provenance match.")
+'@ | python - data/processed/olist/sensitivity-run-1 data/processed/olist/sensitivity-docker-run-1
+```
+
+This comparison uses only Python's standard library and does not require DuckDB on the host. Script hashes and analysis versions are expected to match when the image is built from the same physical checkout. A separate checkout with different source-file line endings can change the script hash; use identical code bytes when checking these provenance fields.
+
+### Verified local Docker execution
+
+On 2026-12-19 (Australia/Sydney), the command above built the image and successfully ran the full local historical Olist snapshot using Docker Desktop's Linux engine. Native Windows Python 3.12.15 and container Python 3.12.16 both used DuckDB 1.5.6. The documented comparison passed for all 12 scenario summaries, 864 category rows/ranks, 12 rank comparisons, all five CSV exports, the SQL, analysis version and shared provenance. Execution timestamps and Python versions differed as expected; analytical results matched.
+
+The warehouse SHA256 was unchanged before and after the Docker run. A separate container started from the built image without data mounts confirmed that private notes, original Olist CSVs, warehouse files and processed outputs were absent from the image. The shared data mount supplied inputs only at execution time and retained the generated outputs on the host. These outputs and comparison evidence remain local and ignored by Git. This is local full-data execution evidence, separate from GitHub's synthetic-fixture CI, and retains the coverage limitations above.
 
 ## Metrics and ranking
 
