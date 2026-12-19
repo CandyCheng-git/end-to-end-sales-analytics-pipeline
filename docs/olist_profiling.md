@@ -1,4 +1,4 @@
-# Olist E-Commerce — Source Data Profiling & Quality Findings
+# Olist source profiling
 
 **Milestone:** M1 — Dataset Acquisition & Profiling
 **Assessment date:** 2026-10-25 (local execution)
@@ -6,7 +6,7 @@
 **Execution:** `docker compose run --rm pipeline python scripts/profile_olist.py` and targeted Pandas / PowerShell checks
 **Data status:** Historical, anonymised public source; original CSV files retained locally and excluded from Git.
 
-> This document records verified results supplied from the local run. It is not a claim that the data has been loaded into DuckDB or that M2 has started. Check the source's current licence and redistribution terms before publishing underlying data.
+Results below are from the local M1 profiling run, before Bronze ingestion. Check the dataset licence before publishing source or derived data.
 
 ## Acquisition and reproducibility
 
@@ -30,9 +30,9 @@
 | `olist_geolocation_dataset.csv` | 1,000,163 | 5 | 61,273,883 | `b514f6fc991b9566aeba02aa5d67e2c3630f034b60a0e05aa0d082a3b66d88d6` |
 | `product_category_name_translation.csv` | 71 | 2 | 2,613 | `a81f0d1f27b27e7293f761bc79e3ce8f348ee39c4b3ed3e49bde38f478586278` |
 
-SHA256 values are copied from the local profiling report; use the local generated report as the authoritative comparison if any copy error is suspected.
+The table copies SHA256 values from the local profiling report. Use that report when investigating a mismatch.
 
-## Candidate keys and grains
+## Keys and row grain
 
 | Source | Candidate key | Verified outcome |
 | --- | --- | --- |
@@ -48,7 +48,7 @@ SHA256 values are copied from the local profiling report; use the local generate
 
 A candidate key is observed unique for this dataset snapshot; it is not an upstream-enforced constraint.
 
-### Review identity and fanout risk — verified
+### Review keys and join risk
 
 - Review rows: **99,224**.
 - **789 distinct `review_id` values** occur more than once, adding **814 rows** beyond first `review_id` occurrences.
@@ -57,9 +57,9 @@ A candidate key is observed unique for this dataset snapshot; it is not an upstr
 - Completely identical review rows: **0**.
 - **547 orders** have multiple review rows.
 
-**Decision for M3:** Preserve every source review record. Do not deduplicate on `review_id` or `order_id`. Treat (`review_id`, `order_id`) as an observed unique candidate; validate it automatically in Silver. Use an explicit order-level aggregation rule before joining reviews into an order-grain fact/mart.
+**Modelling decision:** Preserve every source review record. Do not deduplicate on `review_id` or `order_id`. Treat (`review_id`, `order_id`) as an observed unique candidate; validate it automatically in Silver. Use an explicit order-level aggregation rule before joining reviews into an order-grain fact/mart.
 
-## Relationship checks — verified
+## Relationship checks
 
 | Child → Parent | Distinct child keys | Unmatched distinct keys |
 | --- | ---: | ---: |
@@ -73,7 +73,7 @@ A candidate key is observed unique for this dataset snapshot; it is not an upstr
 
 Unmatched counts above are **distinct non-null child key values**, not record counts. While all non-null child order keys are represented in Orders, the reverse is not guaranteed. The counts imply **775 order IDs with no item row, one order ID with no payment row, and 768 order IDs with no review row**, assuming the source uniqueness and key coverage from this profiling run. These gaps are source coverage findings, not automatically errors.
 
-## Missing categories — verified
+## Missing category translations
 
 Two product category values are not found in the Portuguese-to-English category translation mapping:
 
@@ -83,9 +83,9 @@ Two product category values are not found in the Portuguese-to-English category 
 | `portateis_cozinha_e_preparadores_de_alimentos` | 10 |
 | **Total** | **13** |
 
-**Decision for M3:** Retain the original category name and expose a translation-missing indicator or explicitly documented fallback. Do not silently drop the 13 products or invent a mapping in the source layer.
+**Modelling decision:** Retain the original category name and expose a translation-missing indicator or explicitly documented fallback. Do not silently drop the 13 products or invent a mapping in the source layer.
 
-## Missing delivery timestamps — verified
+## Missing delivery timestamps
 
 | `order_status` | Orders | Missing `order_delivered_customer_date` |
 | --- | ---: | ---: |
@@ -99,9 +99,9 @@ Two product category values are not found in the Portuguese-to-English category 
 | approved | 2 | 2 |
 | **Total** | **99,441** | **2,965** |
 
-Most missing delivery dates correspond to non-delivered statuses. **Eight** delivered orders have no delivery timestamp; **six** canceled orders *do* have a delivery timestamp. These are cases for investigation, not proof of bad data and not grounds for deleting rows.
+Most missing delivery dates correspond to non-delivered statuses. **Eight** delivered orders have no delivery timestamp; **six** canceled orders *do* have a delivery timestamp. Retain these rows and investigate the status/date mismatch.
 
-## Other missing values — verified from profiling excerpt
+## Other missing values
 
 | File / column | Missing rows | Missing share |
 | --- | ---: | ---: |
@@ -111,7 +111,7 @@ Most missing delivery dates correspond to non-delivered statuses. **Eight** deli
 
 Review text is optional for many use cases; missing optional text must not cause entire review rows to be discarded. For the full per-column statistics use the locally generated `data/processed/olist/olist_column_nulls.csv`.
 
-## Follow-up acceptance checks
+## M1 completion record
 
 - [x] Download and confirm nine source CSVs.
 - [x] Run source-level row count, null, key and FK profiling.
@@ -121,4 +121,4 @@ Review text is optional for many use cases; missing optional text must not cause
 - [x] Commit profiling script, documentation and ignore rules; [PR #1 merged to `main`](https://github.com/CandyCheng-git/end-to-end-sales-analytics-pipeline/pull/1).
 - [x] Rerun existing synthetic Compose regression after merge (11 rows ingested; 5 dbt models; 17 data tests; `PASS=22 WARN=0 ERROR=0`; CSV exported).
 
-**Scope boundary:** No Bronze/DuckDB ingestion of Olist has been completed under this milestone; that work belongs to M2.
+Bronze ingestion followed in [M2](olist-m2-execution-notes.md); these results record M1 profiling only.

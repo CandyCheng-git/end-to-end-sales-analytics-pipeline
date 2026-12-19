@@ -1,8 +1,8 @@
-# Olist E-Commerce — Source Data Dictionary
+# Olist source data dictionary
 
 **Milestone:** M1 — Source Understanding
 **Data source:** [Olist Brazilian E-Commerce Public Dataset (Kaggle)](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce)
-**Status:** M1 source dictionary verified for **all 9 original CSV filenames and all 52 column names in order** against the downloaded files using Docker/Pandas on 2026-10-26. Row counts, candidate keys and selected relationship checks were profiled locally on 2026-10-25. Field descriptions are interpretations of the source, not independently verified business contracts.
+Docker/Pandas checks on 2026-10-26 matched all 9 filenames and 52 column names in order. Row counts, keys and relationships below come from the 2026-10-25 local profile. Field descriptions interpret the source; they are not company-approved metric definitions.
 
 ## Source table inventory and intended grain
 
@@ -18,9 +18,9 @@
 | `olist_geolocation_dataset.csv` | 1,000,163 | 5 | Source geolocation observations; **ZIP prefix is not unique** |
 | `product_category_name_translation.csv` | 71 | 2 | One source category mapping / `product_category_name` |
 
-## Expected source fields and interpretation
+## Source fields
 
-*All 52 field names and ordering were checked against the actual local CSV headers. Preserve original source spelling, including `lenght`, rather than silently renaming upstream raw columns.*
+Keep the source header order and spelling, including `lenght`. Rename fields in staging, not in raw files.
 
 ### Orders — 8 fields
 
@@ -69,7 +69,7 @@
 | `review_creation_date` | Review creation date |
 | `review_answer_timestamp` | Review answer timestamp |
 
-**Validated review-grain evidence:** 789 repeated Review IDs across multiple orders; 814 extra rows beyond first ID; 547 orders with multiple review rows; 0 duplicate (`review_id`, `order_id`) pairs; 0 fully duplicated rows. Retain all records and validate the pair as an observed candidate key.
+**Review keys:** 789 repeated Review IDs across multiple orders; 814 extra rows beyond first ID; 547 orders with multiple review rows; 0 duplicate (`review_id`, `order_id`) pairs; 0 fully duplicated rows. Retain all records and validate the pair as an observed candidate key.
 
 ### Customers — 5 fields
 
@@ -116,7 +116,7 @@
 | `geolocation_city` | City |
 | `geolocation_state` | State |
 
-For a customer or seller postal-prefix join, first produce an explicitly grained derived mapping; do not directly join raw geolocation to fact rows.
+For a customer or seller postal-prefix join, aggregate to one row per ZIP prefix before joining fact rows.
 
 ### Category name translation — 2 fields
 
@@ -137,9 +137,9 @@ For a customer or seller postal-prefix join, first produce an explicitly grained
 | `reviews.order_id` | `orders.order_id` | 0 |
 | `products.product_category_name` | `category_translation.product_category_name` | 2 |
 
-## Modelling and data-quality guardrails for later milestones
+## Modelling rules
 
-1. **Protect grain:** Order items, payments and reviews can each have multiple rows per order; do not join them naively and sum amounts.
+1. **Protect grain:** Order items, payments and reviews can each have multiple rows per order; aggregate each child table before joining and summing amounts.
 2. **Customer identity:** `customer_id` and `customer_unique_id` have different meanings; define person-level KPIs on the latter.
 3. **Money:** Define item GMV, freight and payments separately; payment amount is not profit or necessarily item GMV.
 4. **Missing dates:** Interpret missing delivery timestamp alongside order status; eight delivered orders lack it and six canceled orders have one.
@@ -154,4 +154,4 @@ Run this command from the project root to compare the expected columns above wit
 docker compose run --rm pipeline python -c "from pathlib import Path; import pandas as pd; root=Path('/app/data/raw/olist'); [(print(p.name + ': ' + ', '.join(pd.read_csv(p, nrows=0).columns))) for p in sorted(root.glob('*.csv'))]"
 ```
 
-The local verification matched **9/9 CSV headers and 52/52 column names in the same order**. The authoritative per-column missing values remain in local `data/processed/olist/olist_column_nulls.csv`. If the source snapshot changes, rerun this check and update the dictionary as necessary. The script, documentation and ignore rules were merged via PR #1.
+The recorded run matched 9/9 headers and 52/52 column names in order. Full null counts are in local `data/processed/olist/olist_column_nulls.csv`. Rerun the check when source files change. The dictionary, profiler and ignore rules were merged in PR #1.

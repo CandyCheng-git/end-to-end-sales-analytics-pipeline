@@ -1,4 +1,4 @@
-# M3 — Olist Silver transformations: local execution and closeout evidence
+# M3 Silver build and checks
 
 **Project:** End-to-End Sales Analytics Pipeline
 
@@ -7,15 +7,15 @@
 **Date:** 2026-11-11 (Australia/Melbourne)
 
 **Feature branch:** feat/m3-olist-silver-transformations
-**Evidence provenance:** Results reported by the project owner from Windows PowerShell, Docker Compose and DBeaver. The original Olist data was not available to the GitHub connector or GitHub-hosted CI for independent full-data re-execution.
+**Evidence:** Recorded local Windows PowerShell, Docker Compose and DBeaver results. GitHub CI ran synthetic fixtures, not the full original snapshot.
 
-## Executive summary
+## Build results
 
-M3 implements nine typed Olist staging models and two intermediate models in dbt/DuckDB, preserving all Bronze observations and enforcing explicit data grains. The intermediate layer produces one row per ZIP prefix to prevent geographic join fanout and one row per product with categorical translation coverage flags.
+M3 adds nine typed staging models and two intermediate models in dbt/DuckDB. Staging retains every Bronze row. The intermediate models produce one row per ZIP prefix and one row per product, with category-mapping status.
 
 - **Olist build:** 11 models (9 staging views, 1 intermediate view, 1 intermediate table) + 56 dbt tests = **PASS=67, WARN=0, ERROR=0**.
 - **Synthetic regression:** 5 existing models + 17 tests = **PASS=22, WARN=0, ERROR=0**; daily_sales.csv exported.
-- **Combined test coverage:** 73 of 73 defined dbt data tests passed across two separate local executions. This is not a claim that one build executed all 73.
+- **Data tests:** 73 of 73 passed across the two local builds, not in one combined build.
 - **Final safe join:** 112,650 joined rows and 112,650 distinct order-item keys, with no missing core business relationships.
 
 ## Environment and reproducibility
@@ -80,7 +80,7 @@ Median coordinates are approximate representative points and do not establish ac
 
 ### int_olist_products_enriched
 
-A LEFT JOIN preserves **all 32,951 products**, attaching the English category if present and a transparent mapping status otherwise.
+A LEFT JOIN preserves **all 32,951 products**, adding the English category and mapping status.
 
 | Category mapping status | Products |
 | --- | ---: |
@@ -89,7 +89,7 @@ A LEFT JOIN preserves **all 32,951 products**, attaching the English category if
 | unmapped_translation | 13 |
 | **Total** | **32,951** |
 
-Unmapped source categories are `portateis_cozinha_e_preparadores_de_alimentos` (10 products) and `pc_gamer` (3 products). No invented translation or product deletion was performed.
+Unmapped source categories are `portateis_cozinha_e_preparadores_de_alimentos` (10 products) and `pc_gamer` (3 products). Both source categories are retained without invented translations.
 
 ## Validation evidence
 
@@ -112,13 +112,13 @@ Reported terminal result: **PASS=22 WARN=0 ERROR=0 TOTAL=22** (5 models + 17 dat
 
 The default pipeline's `--select stg_sales+` keeps the synthetic regression separate from Olist source-dependent models.
 
-### GitHub Actions fixture-based dbt integration checks
+### GitHub fixture checks
 
 The `.github/workflows/dbt-silver.yml` workflow generates a **small, explicitly synthetic** Olist dataset locally inside the GitHub runner using the nine M2 source schemas. The fixture ingestion uses the existing M2 `ingest_olist` implementation, so no original Olist CSVs are uploaded or downloaded. Fixtures are written to `data/ci/sales.duckdb`; the dbt workflow overrides `DBT_DUCKDB_PATH` for the Olist build only, leaving the actual local warehouse at `data/warehouse/sales.duckdb` untouched. The existing synthetic regression continues using the normal default warehouse.
 
 It then builds **all nine Olist staging models and both intermediate models**, executes their configured dbt data tests, and checks representative data grain, category-mapping and ZIP-lookup cardinality invariants. The workflow also rebuilds the existing synthetic sales models and checks that `daily_sales.csv` was exported.
 
-**Scope boundary:** Synthetic-fixture CI can catch broken SQL/Jinja, relationships, uniqueness tests and example fanout regressions. It does **not** replace the owner-reported full Olist row-count reconciliation, geographic coverage, type-conversion audit or full-snapshot business-rule checks. Workflow pass/fail is reported by GitHub Actions for each new commit.
+Fixture CI checks SQL/Jinja, keys, relationships and sample join cardinality. Full-snapshot counts, conversion audits and coverage still need local verification. GitHub Actions reports each commit's workflow result.
 
 ### Explicit type-conversion checks
 
@@ -150,7 +150,7 @@ A LEFT JOIN from staging order items to Orders, Customers, enriched Products, Se
 | Unmatched customer ZIP rows | 302 |
 | Unmatched seller ZIP rows | 253 |
 
-**Acceptance:** The audited join path maintained order-item grain with no row multiplication, and no missing core business relationships.
+The audited join retained item grain without multiplying rows or losing core relationships.
 
 The unmatched ZIP numbers are measured at joined **order-item** grain, not distinct ZIPs or distinct customer/seller records. LEFT JOINs retain transactional rows without geolocation matches. This audit does **not** establish that directly joining raw payments or reviews onto order items would be cardinality-safe.
 
@@ -169,7 +169,7 @@ The unmatched ZIP numbers are measured at joined **order-item** grain, not disti
 
 Type casting and global coordinate ranges passed, but detailed business-rule validity, geography accuracy and downstream metric semantics remain separate concerns. Payment and order-item grain differences must be explicitly reconciled in Gold models. A final repeat-purchase KPI requires a business definition of eligible order statuses.
 
-## M3 acceptance checklist
+## M3 completion record
 
 - [x] Nine Bronze sources modelled as typed staging views
 - [x] Nine Bronze–Silver row-count reconciliations
@@ -182,8 +182,8 @@ Type casting and global coordinate ranges passed, but detailed business-rule val
 - [x] Synthetic regression: 22/22 successful
 - [x] Order-item multi-table join cardinality audit: 112,650 / 112,650
 - [ ] GitHub-hosted validation against full Olist CSV data (not included in repo)
-- [ ] PR reviewed and merged (separate integration step)
+- [x] [PR #4 merged](https://github.com/CandyCheng-git/end-to-end-sales-analytics-pipeline/pull/4) after local validation and review
 
-**Conclusion:** M3 implementation and local validation acceptance are evidenced. M4 should define business metrics and fact-table grain before implementing revenue, payment reconciliation, repeat-customer KPIs and seller performance. Do not directly join multiple one-to-many payment/review tables onto order items.
+M3 passed the build, reconciliation and join checks above. M4 uses the [current metric definitions](metric_definitions.md) and [Gold design](olist-m4-design-plan.md); repeat and seller analysis are deferred.
 
-**Source-control note:** The originally reconstructed GitHub files were superseded by the owner's locally validated SQL/YAML, preserved in local backup commit `becc28b`. The owner verified a zero code diff for all M3 paths against the final local tree, re-ran both dbt builds successfully, and pushed that history to PR #4. Later CI/documentation-only commits are validated separately; full-scale Olist evidence remains based on the owner's local source snapshot.
+**Source history:** The final M3 SQL/YAML matched the locally validated code preserved in backup commit `becc28b`. Both builds passed again before that history was pushed to PR #4. The full-data figures here refer to that local run.
