@@ -1,4 +1,4 @@
-name: dbt Silver fixture validation
+name: dbt Olist fixture validation
 
 on:
   push:
@@ -36,6 +36,25 @@ jobs:
         run: python scripts/ci_olist_gold_fixtures.py check
       - name: Exercise invalid amounts, dates, categories and orphan rejection
         run: python scripts/ci_olist_gold_fixtures.py reject
+      - name: Seed fixed-snapshot target fixtures and rebuild Silver
+        env:
+          DBT_DUCKDB_PATH: data/ci/sales.duckdb
+        run: |
+          python scripts/ci_olist_target_fixtures.py seed
+          dbt build --project-dir dbt --profiles-dir . --indirect-selection cautious --select "stg_olist_*" "int_olist_*"
+      - name: Generate and verify simulated target bundle
+        run: |
+          python scripts/generate_olist_targets.py --snapshot-lock data/ci/target-source/snapshot-lock.json --data-dir data/ci/target-source --db-path data/ci/sales.duckdb --output-dir data/ci/target-bundle
+          python scripts/generate_olist_targets.py --verify-bundle data/ci/target-bundle
+      - name: Build fixed-snapshot Gold, targets and performance
+        env:
+          DBT_DUCKDB_PATH: data/ci/sales.duckdb
+          DBT_OLIST_SEED_DIR: ../data/ci/target-bundle
+        run: |
+          dbt seed --project-dir dbt --profiles-dir . --select tag:olist_targets --full-refresh
+          dbt build --project-dir dbt --profiles-dir . --indirect-selection cautious --select "stg_olist_*" "int_olist_*" tag:olist_core tag:olist_targets --vars '{olist_date_end: "2018-06-30"}'
+          python scripts/check_olist_targets.py --data-dir data/ci/target-source --db-path data/ci/sales.duckdb --bundle data/ci/target-bundle
+          python scripts/ci_olist_target_fixtures.py reject
       - name: Rebuild synthetic sales regression
         run: |
           python scripts/ingest_sales.py

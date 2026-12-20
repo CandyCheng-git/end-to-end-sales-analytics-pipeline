@@ -1,0 +1,75 @@
+version: 2
+unit_tests:
+  - name: performance_distinguishes_missing_zero_and_unavailable
+    model: mart_olist_monthly_category_performance
+    config: {tags: [olist_targets]}
+    given:
+      - input: ref('seed_olist_snapshot_months')
+        rows:
+          - {month_start: '2018-04-01', period_role: evaluation, snapshot_id: s, target_version: v, snapshot_month_available: true, source_coverage_confirmed: false}
+          - {month_start: '2018-05-01', period_role: evaluation, snapshot_id: s, target_version: v, snapshot_month_available: false, source_coverage_confirmed: false}
+      - input: ref('seed_olist_sales_targets')
+        rows:
+          - {month_start: '2018-04-01', category_key: above, target_gmv_brl: 100, snapshot_id: s, target_version: v, is_simulated: true}
+          - {month_start: '2018-04-01', category_key: absent, target_gmv_brl: 100, snapshot_id: s, target_version: v, is_simulated: true}
+          - {month_start: '2018-04-01', category_key: zero, target_gmv_brl: 0, snapshot_id: s, target_version: v, is_simulated: true}
+          - {month_start: '2018-05-01', category_key: unknown, target_gmv_brl: 100, snapshot_id: s, target_version: v, is_simulated: true}
+      - input: ref('mart_olist_monthly_category_actuals')
+        rows:
+          - {month_start: '2018-04-01', category_key: above, actual_gmv_brl: 200}
+          - {month_start: '2018-04-01', category_key: zero, actual_gmv_brl: 5}
+          - {month_start: '2018-04-01', category_key: new, actual_gmv_brl: 20}
+          - {month_start: '2018-05-01', category_key: unknown, actual_gmv_brl: 50}
+          - {month_start: '2018-03-01', category_key: outside, actual_gmv_brl: 999}
+    expect:
+      rows:
+        - {month_start: '2018-04-01', category_key: above, observed_actual_gmv_brl: 200, actual_gmv_brl: 200, target_gmv_brl: 100, gap_brl: 100, achievement_ratio: 2, shortfall_brl: 0, positive_offset_brl: 100, comparison_eligible: true}
+        - {month_start: '2018-04-01', category_key: absent, observed_actual_gmv_brl: null, actual_gmv_brl: 0, target_gmv_brl: 100, gap_brl: -100, achievement_ratio: 0, shortfall_brl: 100, positive_offset_brl: 0, comparison_eligible: true}
+        - {month_start: '2018-04-01', category_key: zero, observed_actual_gmv_brl: 5, actual_gmv_brl: 5, target_gmv_brl: 0, gap_brl: 5, achievement_ratio: null, shortfall_brl: 0, positive_offset_brl: 5, comparison_eligible: true}
+        - {month_start: '2018-04-01', category_key: new, observed_actual_gmv_brl: 20, actual_gmv_brl: 20, target_gmv_brl: null, gap_brl: null, achievement_ratio: null, shortfall_brl: null, positive_offset_brl: null, comparison_eligible: false}
+        - {month_start: '2018-05-01', category_key: unknown, observed_actual_gmv_brl: 50, actual_gmv_brl: null, target_gmv_brl: 100, gap_brl: null, achievement_ratio: null, shortfall_brl: null, positive_offset_brl: null, comparison_eligible: false}
+  - name: totals_recompute_ratio_and_keep_offsets
+    model: mart_olist_performance_totals
+    config: {tags: [olist_targets]}
+    given:
+      - input: ref('mart_olist_monthly_category_performance')
+        rows:
+          - {category_key: A, has_target: true, comparison_eligible: true, actual_gmv_brl: 0, target_gmv_brl: 200, shortfall_brl: 200, positive_offset_brl: 0}
+          - {category_key: B, has_target: true, comparison_eligible: true, actual_gmv_brl: 1000, target_gmv_brl: 800, shortfall_brl: 0, positive_offset_brl: 200}
+          - {category_key: new, has_target: false, comparison_eligible: false, actual_gmv_brl: 50, target_gmv_brl: null, shortfall_brl: null, positive_offset_brl: null}
+    expect:
+      rows:
+        - {headline_actual_gmv_brl: 1050, target_gmv_brl: 1000, matched_actual_gmv_brl: 1000, untargeted_gmv_brl: 50, untargeted_category_count: 1, gap_brl: 0, achievement_ratio: 1, comparable_shortfall_brl: 200, comparable_positive_offset_brl: 200}
+  - name: totals_with_unavailable_target_are_not_complete
+    model: mart_olist_performance_totals
+    config: {tags: [olist_targets]}
+    given:
+      - input: ref('mart_olist_monthly_category_performance')
+        rows:
+          - {category_key: A, has_target: true, comparison_eligible: true, actual_gmv_brl: 200, target_gmv_brl: 100, shortfall_brl: 0, positive_offset_brl: 100}
+          - {category_key: B, has_target: true, comparison_eligible: false, actual_gmv_brl: null, target_gmv_brl: 100, shortfall_brl: null, positive_offset_brl: null}
+    expect:
+      rows:
+        - {unavailable_target_count: 1, target_gmv_brl: 200, matched_actual_gmv_brl: 200, gap_brl: null, achievement_ratio: null}
+  - name: totals_handle_empty_selection
+    model: mart_olist_performance_totals
+    config: {tags: [olist_targets]}
+    given:
+      - input: ref('mart_olist_monthly_category_performance')
+        rows: []
+    expect:
+      rows:
+        - {category_month_count: 0, headline_actual_gmv_brl: 0, target_gmv_brl: 0, gap_brl: 0, achievement_ratio: null}
+  - name: calendar_extends_to_declared_target_month_end
+    model: dim_olist_date
+    config: {tags: [olist_targets]}
+    overrides:
+      vars: {olist_date_end: '2018-02-02'}
+    given:
+      - input: ref('stg_olist_orders')
+        rows: [{order_purchase_timestamp: '2018-01-31 12:00:00'}]
+    expect:
+      rows:
+        - {date_day: '2018-01-31'}
+        - {date_day: '2018-02-01'}
+        - {date_day: '2018-02-02'}

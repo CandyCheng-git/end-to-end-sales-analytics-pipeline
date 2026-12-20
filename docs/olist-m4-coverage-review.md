@@ -1,5 +1,7 @@
 # M4 source coverage review
 
+> Scope update, 2026-12-20: the user accepted a fixed historical snapshot with simulated targets. The decision below records the earlier upstream-coverage gate. Its missing evidence remains unresolved; it does not block the explicitly limited comparison in the revised [metric contract](metric_definitions.md). See the [target execution notes](olist-m4-target-execution-notes.md).
+
 Reviewed on 2026-12-20 against verified `main@9503ecd816f61ac4b18ab6f43010a7d8d544901a`.
 
 Version/download provenance follow-up on the same date started from verified `main@ecd25ae494929e6c34102beb209cb15b9343d873`. The initial diagnostics below remain historical evidence; the follow-up adds a reproducible upstream file binding, not coverage approval.

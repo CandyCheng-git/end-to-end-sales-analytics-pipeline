@@ -1,5 +1,7 @@
 # M4 readiness and implementation checklist
 
+> Historical review: the coverage gate and proposed commands below describe the 2026-12-19 scope. On 2026-12-20 the user accepted a fixed historical snapshot with simulated targets. The revised [metric contract](metric_definitions.md) and [target execution notes](olist-m4-target-execution-notes.md) govern that work; upstream coverage remains unconfirmed.
+
 Reviewed on 2026-12-19 against `main@11facb9f5aacb1db81800aae4f99e2338376f1e2`, after PRs #7–#9 merged. This is a historical input check and work plan. At that review Gold implementation had not started. M4 is now In Progress; the [2026-12-20 core execution notes](olist-m4-core-execution-notes.md) record the implemented subset and current checks. Official targets remain blocked on confirmed coverage.
 
 **Core Gold work can start. Official target generation must wait for confirmed source coverage and agreed report periods.** The [model design](olist-m4-design-plan.md) and [metric contract](metric_definitions.md) agree on grains, amounts, missing values and target rules. No metric change is needed to begin the dimensions, summaries, facts, audit and monthly actuals.

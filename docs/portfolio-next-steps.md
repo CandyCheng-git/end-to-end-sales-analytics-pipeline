@@ -2,14 +2,14 @@
 
 The v1.0 report will help a sales manager compare monthly delivered item GMV with simulated category targets and decide where to investigate first. It will use one Power BI page, three findings and a short demo. The agreed scope dates from 2026-12-09.
 
-M0–M3 are complete. M4 is In Progress: eight core models and tests are implemented; see the [core execution notes](olist-m4-core-execution-notes.md). Official targets/performance remain blocked on confirmed coverage. M5–M6 remain planned. A separate [target-sensitivity CLI](olist-target-sensitivity.md) compares 0%, 5% and 10% assumptions; it does not complete the official target seed or report.
+M0–M3 are complete. M4 implementation and local acceptance now cover core Gold, fixed-snapshot simulated targets and performance; [execution evidence](olist-m4-target-execution-notes.md) records the results. Upstream coverage remains unconfirmed. M5–M6 remain planned. The separate [target-sensitivity CLI](olist-target-sensitivity.md) compares 0%, 5% and 10% assumptions.
 
 ## Milestones
 
 | Milestone | Work | Acceptance |
 | --- | --- | --- |
 | M0–M3 | Synthetic baseline, profiling, Bronze, Silver and fixture CI | Complete; see the historical evidence below |
-| M4 (In Progress) | Eight core models implemented; official targets/performance pending coverage | Core checks recorded; full M4 still requires confirmed coverage, official targets and performance acceptance |
+| M4 | Core Gold plus fixed-snapshot simulated targets/performance | Verified: pinned inputs, reproducible targets, snapshot availability tests and independent full-data reconciliation |
 | M5 | Repeatable run, checked exports and quality gates | Rebuild the same snapshot, reconcile exports to Gold, stop publication on failure |
 | M6 | One Power BI page, three findings and three-minute demo | Refreshable report, verified measures and completed M4/M5 checks |
 | M7 | Marketing funnel | Deferred; reassess after v1.0 |
@@ -22,7 +22,7 @@ This file tracks delivery scope and status. The [Gold design](olist-m4-design-pl
 
 Build two facts, date/product dimensions, required order summaries and reconciliation audit, monthly category actuals, simulated targets and the performance mart. Keep payments as a separate order summary rather than a payment fact for this release.
 
-Actuals are delivered-only item GMV in BRL, excluding freight, by purchase month and category. Planned targets use the preceding three covered full months' average ×1.05 for each of three evaluation months. Record the rule, periods, version and source hashes. The uplift is a demonstration assumption.
+Actuals are delivered-only item GMV in BRL, excluding freight, by purchase month and category. Targets use the declared February–April 2018 snapshot average ×1.05 for each May–July evaluation month. Record the rule, periods, version and source hashes. The uplift is a demonstration assumption.
 
 Check keys, relationships, join cardinality, source amounts, category coverage and missing/zero targets as models are built. Reconcile signed gaps, shortfalls and positive offsets on one comparison set: `Target + signed gaps = matched Actual`. GMV targets alone cannot support price-volume-mix attribution.
 
@@ -73,11 +73,9 @@ Keep the existing Bronze/Silver models and regression baseline. Restart deferred
 
 The [M4 readiness review and checklist](olist-m4-readiness.md) records the checks against merged main and the next models, tests and acceptance gates.
 
-The [2026-12-20 source coverage review](olist-m4-coverage-review.md) could not confirm an official six-month window. Baseline/evaluation remain unset and official targets remain blocked; its evidence-gap table defines what must be resolved before the M4 acceptance and M5 handoff.
+The [coverage review](olist-m4-coverage-review.md) preserves the missing upstream evidence and verified version-2 file binding. On 2026-12-20 the user accepted a fixed historical snapshot for M4. The revised [metric contract](metric_definitions.md) pins February–April / May–July 2018 and labels all targets as simulated; it does not certify upstream completeness or final order statuses.
 
-The version/download follow-up matched all nine local CSVs to Kaggle's currently served version-2 artifact `2669146`. Original acquisition history, extraction/status cutoffs and monthly completeness remain unverified; identical orders across the compared releases do not establish status refresh or maturity. This advances source provenance without unlocking official targets or the M5 handoff.
-
-Review the core Gold execution evidence, then confirm source coverage and lock formal report periods before generating official targets and building performance. Extend the date dimension through every target-month day. M4 remains In Progress until the target/performance acceptance evidence exists. Stabilise amounts before expanding the report or platform.
+The generator, target/month seeds, date extension, performance tests, independent full-data reconciliation and repeatability checks now have local evidence. M5 exports and orchestration are outside this task.
 
 ## Completed milestones
 

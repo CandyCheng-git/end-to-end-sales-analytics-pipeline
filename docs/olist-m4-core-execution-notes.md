@@ -1,5 +1,7 @@
 # M4 core Gold execution notes
 
+> Historical core-only run. Its target deferral was superseded by the user-approved fixed-snapshot scope on 2026-12-20. See the [target execution notes](olist-m4-target-execution-notes.md) for the subsequent M4 work and retained coverage limitations.
+
 Implemented and checked on 2026-12-20 on `codex/m4-core-gold`, starting from `main@29bfe093bcc5ff3cce128350a493303422b2504c`. M4 is **In Progress**. Official target generation, target seed/manifest and the performance mart are deferred until coverage is confirmed and report periods are locked. No official target window was selected.
 
 ## Implemented scope

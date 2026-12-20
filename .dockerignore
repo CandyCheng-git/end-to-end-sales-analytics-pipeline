@@ -1,10 +1,13 @@
 .git/
 private-notes/
+.agents/
+AGENTS.md
 .venv/
 .pytest_cache/
 __pycache__/
 *.pyc
 data/warehouse/
+data/ci/
 data/processed/
 dbt/target/
 dbt/logs/

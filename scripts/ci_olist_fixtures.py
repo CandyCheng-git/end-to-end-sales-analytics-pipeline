@@ -19,7 +19,10 @@ from tempfile import TemporaryDirectory
 
 import duckdb
 
-from ingest_olist import SOURCE_SCHEMAS, ingest_olist
+try:
+    from .ingest_olist import SOURCE_SCHEMAS, ingest_olist
+except ImportError:
+    from ingest_olist import SOURCE_SCHEMAS, ingest_olist
 
 ROOT = Path(__file__).resolve().parents[1]
 DB_PATH = ROOT / "data" / "ci" / "sales.duckdb"

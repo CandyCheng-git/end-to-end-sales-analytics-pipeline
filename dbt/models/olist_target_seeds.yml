@@ -1,0 +1,28 @@
+version: 2
+seeds:
+  - name: seed_olist_sales_targets
+    description: Runtime simulated targets; repository file contains headers only.
+    config:
+      tags: [olist_targets]
+      column_types:
+        month_start: date
+        category_key: varchar
+        target_gmv_brl: decimal(18,2)
+        target_version: varchar
+        snapshot_id: varchar
+        is_simulated: boolean
+        baseline_start: date
+        baseline_end: date
+        growth_factor: decimal(4,2)
+        method: varchar
+  - name: seed_olist_snapshot_months
+    description: Declared fixed-snapshot months; upstream coverage remains unverified.
+    config:
+      tags: [olist_targets]
+      column_types:
+        month_start: date
+        period_role: varchar
+        snapshot_id: varchar
+        target_version: varchar
+        snapshot_month_available: boolean
+        source_coverage_confirmed: boolean

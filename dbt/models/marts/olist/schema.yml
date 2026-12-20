@@ -2,7 +2,7 @@ version: 2
 
 models:
   - name: dim_olist_date
-    description: Contiguous source purchase calendar; no official target window is asserted.
+    description: Contiguous source purchase calendar, extended through the declared evaluation end when supplied.
     columns:
       - name: date_day
         data_tests: [not_null, unique]
