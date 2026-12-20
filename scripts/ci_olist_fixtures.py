@@ -2,7 +2,7 @@
 
 Run in the repository root:
     python scripts/ci_olist_fixtures.py seed
-    dbt build --project-dir dbt --profiles-dir . --select "stg_olist_*" "int_olist_*"
+    dbt build --project-dir dbt --profiles-dir . --indirect-selection cautious --select "stg_olist_*" "int_olist_*"
     python scripts/ci_olist_fixtures.py check
 
 Fixtures are isolated in data/ci/sales.duckdb, not the owner\'s

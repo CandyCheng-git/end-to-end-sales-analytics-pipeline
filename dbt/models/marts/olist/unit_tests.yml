@@ -1,0 +1,85 @@
+version: 2
+
+unit_tests:
+  - name: calendar_includes_leap_day
+    model: dim_olist_date
+    config:
+      tags: [olist_core]
+    given:
+      - input: ref('stg_olist_orders')
+        rows:
+          - {order_purchase_timestamp: '2020-02-28 23:59:59'}
+          - {order_purchase_timestamp: '2020-03-01 00:00:00'}
+    expect:
+      rows:
+        - {date_day: '2020-02-28', month_start: '2020-02-01'}
+        - {date_day: '2020-02-29', month_start: '2020-02-01'}
+        - {date_day: '2020-03-01', month_start: '2020-03-01'}
+  - name: calendar_handles_empty_source
+    model: dim_olist_date
+    config:
+      tags: [olist_core]
+    given:
+      - input: ref('stg_olist_orders')
+        rows: []
+    expect:
+      rows: []
+  - name: item_summary_does_not_hide_missing_amounts
+    model: int_olist_order_items_by_order
+    config:
+      tags: [olist_core]
+    given:
+      - input: ref('stg_olist_order_items')
+        rows:
+          - {order_id: partial, price: 10, freight_value: 2}
+          - {order_id: partial, price: null, freight_value: 1}
+          - {order_id: zero, price: 0, freight_value: 0}
+    expect:
+      rows:
+        - {order_id: partial, item_count: 2, item_gmv_brl: null, freight_brl: 3}
+        - {order_id: zero, item_count: 1, item_gmv_brl: 0, freight_brl: 0}
+  - name: payment_summary_ignores_installments_and_retains_null
+    model: int_olist_payments_by_order
+    config:
+      tags: [olist_core]
+    given:
+      - input: ref('stg_olist_order_payments')
+        rows:
+          - {order_id: split, payment_value: 10, payment_installments: 3}
+          - {order_id: split, payment_value: 9, payment_installments: 1}
+          - {order_id: partial, payment_value: 5, payment_installments: 1}
+          - {order_id: partial, payment_value: null, payment_installments: 1}
+    expect:
+      rows:
+        - {order_id: split, payment_count: 2, payment_brl: 19}
+        - {order_id: partial, payment_count: 2, payment_brl: null}
+  - name: audit_preserves_orphans_and_missing_sides
+    model: audit_olist_order_reconciliation
+    config:
+      tags: [olist_core]
+    given:
+      - input: ref('stg_olist_orders')
+        rows:
+          - {order_id: empty, order_status: delivered}
+          - {order_id: zero, order_status: delivered}
+          - {order_id: no_payment, order_status: canceled}
+          - {order_id: payment_only, order_status: delivered}
+      - input: ref('int_olist_order_items_by_order')
+        rows:
+          - {order_id: orphan_item, item_count: 2, item_gmv_brl: 17, freight_brl: 3}
+          - {order_id: zero, item_count: 1, item_gmv_brl: 5, freight_brl: 1}
+          - {order_id: no_payment, item_count: 1, item_gmv_brl: 4, freight_brl: 0}
+      - input: ref('int_olist_payments_by_order')
+        rows:
+          - {order_id: orphan_item, payment_count: 2, payment_brl: 19}
+          - {order_id: orphan_payment, payment_count: 1, payment_brl: 7}
+          - {order_id: zero, payment_count: 1, payment_brl: 0}
+          - {order_id: payment_only, payment_count: 1, payment_brl: 7}
+    expect:
+      rows:
+        - {order_id: empty, has_order: true, is_orphan: false, has_items: false, has_payments: false, difference_brl: null, reconciliation_status: missing_both}
+        - {order_id: zero, has_order: true, is_orphan: false, has_items: true, has_payments: true, difference_brl: -6, reconciliation_status: nonzero_difference}
+        - {order_id: no_payment, has_order: true, is_orphan: false, has_items: true, has_payments: false, difference_brl: null, reconciliation_status: missing_payments}
+        - {order_id: payment_only, has_order: true, is_orphan: false, has_items: false, has_payments: true, difference_brl: null, reconciliation_status: missing_items}
+        - {order_id: orphan_item, has_order: false, is_orphan: true, has_items: true, has_payments: true, difference_brl: -1, reconciliation_status: nonzero_difference}
+        - {order_id: orphan_payment, has_order: false, is_orphan: true, has_items: false, has_payments: true, difference_brl: null, reconciliation_status: missing_items}

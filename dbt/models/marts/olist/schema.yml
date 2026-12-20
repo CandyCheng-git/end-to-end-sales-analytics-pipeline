@@ -1,0 +1,117 @@
+version: 2
+
+models:
+  - name: dim_olist_date
+    description: Contiguous source purchase calendar; no official target window is asserted.
+    columns:
+      - name: date_day
+        data_tests: [not_null, unique]
+      - name: month_start
+        data_tests: [not_null]
+  - name: dim_olist_products
+    description: All Silver products with original category keys and mapping status.
+    columns:
+      - name: product_id
+        data_tests: [not_null, unique]
+      - name: category_key
+        data_tests: [not_null]
+      - name: category_mapping_status
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [translated, missing_source_category, unmapped_translation]
+  - name: fct_olist_orders
+    description: All-status orders; missing child counts are zero and amounts remain NULL.
+    columns:
+      - name: order_id
+        data_tests: [not_null, unique]
+      - name: customer_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: "ref('stg_olist_customers')", field: customer_id}
+      - name: customer_unique_id
+        data_tests: [not_null]
+      - name: purchase_date
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: "ref('dim_olist_date')", field: date_day}
+      - name: order_status
+        data_tests: [not_null]
+      - name: item_count
+        data_tests: [not_null]
+      - name: payment_count
+        data_tests: [not_null]
+      - name: has_items
+        data_tests: [not_null]
+      - name: has_payments
+        data_tests: [not_null]
+  - name: fct_olist_order_items
+    description: All Silver item keys and amounts, attributed to source purchase month.
+    columns:
+      - name: order_item_key
+        data_tests: [not_null, unique]
+      - name: order_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: "ref('fct_olist_orders')", field: order_id}
+      - name: order_item_id
+        data_tests: [not_null]
+      - name: product_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: "ref('dim_olist_products')", field: product_id}
+      - name: seller_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: "ref('stg_olist_sellers')", field: seller_id}
+      - name: purchase_date
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: "ref('dim_olist_date')", field: date_day}
+      - name: category_key
+        data_tests: [not_null]
+      - name: item_gmv_brl
+        data_tests: [not_null]
+      - name: freight_brl
+        data_tests: [not_null]
+  - name: audit_olist_order_reconciliation
+    description: Union of order and child keys, including orphans and unaltered source differences.
+    columns:
+      - name: order_id
+        data_tests: [not_null, unique]
+      - name: reconciliation_status
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [balanced, nonzero_difference, missing_items, missing_payments, missing_both, invalid_amount]
+      - name: has_order
+        data_tests: [not_null]
+      - name: has_items
+        data_tests: [not_null]
+      - name: has_payments
+        data_tests: [not_null]
+      - name: is_orphan
+        data_tests: [not_null]
+  - name: mart_olist_monthly_category_actuals
+    description: Delivered item GMV by purchase month and original category key; counts of category orders are not additive.
+    columns:
+      - name: month_start
+        data_tests: [not_null]
+      - name: category_key
+        data_tests: [not_null]
+      - name: actual_gmv_brl
+        data_tests: [not_null]
+      - name: freight_brl
+        data_tests: [not_null]
+      - name: item_count
+        data_tests: [not_null]
+      - name: category_order_count
+        data_tests: [not_null]

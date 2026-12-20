@@ -1,12 +1,14 @@
 # M4 Gold model design
 
-M4 will support monthly category GMV against simulated targets. The question is where a sales manager should investigate below-target results first. Gold models and official target seeds are still planned. See the [delivery plan](portfolio-next-steps.md) for milestones and [metric definitions](metric_definitions.md) for calculations.
+M4 will support monthly category GMV against simulated targets. The question is where a sales manager should investigate below-target results first. Eight core models are implemented; official targets and performance remain blocked on confirmed coverage. M4 is In Progress, not complete. See the [core execution notes](olist-m4-core-execution-notes.md), [delivery plan](portfolio-next-steps.md) and [metric definitions](metric_definitions.md).
 
 The December 2026 scope replaces the earlier full M4 design. It keeps full refresh and natural business keys, with `_olist_` model names to separate Olist from the synthetic example.
 
 The [2026-12-19 readiness review](olist-m4-readiness.md) checks the merged main inputs and lists model, test and acceptance work. Core implementation can start; official targets still require confirmed coverage.
 
 ## Models
+
+The first eight models below are implemented. The target seed and performance mart remain planned. The date dimension currently covers the source purchase-date range; extend it through all official target-month days when those periods are confirmed.
 
 | Model | Grain and contents |
 | --- | --- |

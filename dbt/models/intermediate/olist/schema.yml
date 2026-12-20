@@ -2,6 +2,26 @@
 version: 2
 
 models:
+  - name: int_olist_order_items_by_order
+    description: One row per order with independently summed item prices and freight.
+    columns:
+      - name: order_id
+        data_tests: [not_null, unique]
+      - name: item_count
+        data_tests: [not_null]
+      - name: item_gmv_brl
+        data_tests: [not_null]
+      - name: freight_brl
+        data_tests: [not_null]
+  - name: int_olist_payments_by_order
+    description: One row per order; recorded payments are never multiplied by installments.
+    columns:
+      - name: order_id
+        data_tests: [not_null, unique]
+      - name: payment_count
+        data_tests: [not_null]
+      - name: payment_brl
+        data_tests: [not_null]
   - name: int_olist_geolocation_zip
     description: >
       One row per ZIP prefix.

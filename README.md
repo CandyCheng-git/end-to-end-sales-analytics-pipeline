@@ -11,11 +11,12 @@ An 11-row synthetic sales pipeline also runs without the Olist download. It prod
 | Synthetic example | CSV validation, Bronze ingestion, deduplication, five dbt models and daily-sales export |
 | Olist Bronze | Audited, transactional full refresh of nine sources |
 | Olist Silver | Nine staging views and two intermediate models for ZIP aggregation and product-category mapping |
+| Olist core Gold | Date/product dimensions, item/payment summaries, order/item facts, reconciliation audit and monthly category actuals |
 | Target sensitivity | Read-only CLI comparing 0%, 5% and 10% uplifts, with CSV reconciliation, category shortfalls and rank changes |
 | Validation | Python tests and dbt fixture builds in GitHub Actions; full-source checks run locally |
-| Next work | Official Olist Gold facts/marts and target seed, checked Gold exports and one Power BI page |
+| Next work | Confirm coverage before official targets/performance, then checked Gold exports and one Power BI page |
 
-Olist Gold and Power BI are still planned. The sensitivity CLI is implemented, but it does not build those models or create the official target seed. Databricks, incremental processing and scheduling are deferred.
+M4 is In Progress: eight core Gold models are implemented and locally checked. Official targets/performance remain blocked on coverage confirmation; Power BI is planned. See the [core execution notes](docs/olist-m4-core-execution-notes.md). The sensitivity CLI does not create the official target seed. Databricks, incremental processing and scheduling are deferred.
 
 ## Data and business question
 
@@ -34,7 +35,8 @@ flowchart LR
     C --> D[dbt Silver: 11 models]
     D --> E[Read-only target sensitivity]
     E --> F[Local CSV and JSON results]
-    D -. Planned M4 .-> G[Olist Gold and official targets]
+    D --> G[Olist core Gold]
+    G -. Coverage gate .-> T[Official targets and performance]
     G -. Planned M6 .-> H[One-page Power BI]
 ```
 
@@ -120,6 +122,8 @@ Or run `python -m pytest -q` in the project environment.
 
 CI creates synthetic Olist fixtures in `data/ci/sales.duckdb` and sets `DBT_DUCKDB_PATH` for that build. The fixture seeder must not write to the full local warehouse. CI does not download or validate the original Olist CSVs.
 
+The workflow now also builds core Gold, checks independent fixture amounts and exercises rejection cases. The [M4 core notes](docs/olist-m4-core-execution-notes.md) record current local results separately from the historical main CI table above.
+
 Recorded full-data local runs include:
 
 - [M1, 2026-10-25–26](docs/olist-m1-execution-notes.md): nine files profiled, all 52 column names checked; synthetic regression passed after merge.
@@ -142,7 +146,7 @@ These are synthetic sample values. The CSV can be imported into Power BI; a repo
 | Milestone | Status and scope |
 | --- | --- |
 | M0–M3 | Complete: synthetic baseline, source profiling, Bronze and Silver |
-| M4 | Planned: Olist order/item facts, date/product dimensions, payment summaries and reconciliation, monthly actuals and official simulated targets |
+| M4 | In Progress: eight core models implemented; official simulated targets/performance wait for confirmed coverage |
 | M5 | Planned: repeatable Olist Gold run, checked exports and quality gates |
 | M6 | Planned: one Power BI page, three findings and a three-minute demo, after M4/M5 acceptance |
 | M7–M9 | Deferred: marketing funnel, Databricks/Delta, incremental processing and benchmarks |
@@ -155,7 +159,7 @@ Use the [delivery plan](docs/portfolio-next-steps.md), [Gold design](docs/olist-
 
 - `scripts/`: synthetic/Olist ingestion, source profiling, fixture generation, export and sensitivity analysis.
 - `dbt/models/staging/` and `dbt/models/intermediate/olist/`: source typing and Olist enrichment.
-- `dbt/models/marts/`: the synthetic models; Olist Gold is planned.
+- `dbt/models/marts/`: synthetic models and Olist core Gold; `dbt/tests/` holds independent core reconciliation checks.
 - `tests/`: Python validation, ingestion and sensitivity tests using generated fixtures.
 - `docs/`: architecture, source definitions, execution records, analysis usage and delivery plans.
 - `compose.yaml`, `Dockerfile`, `environment.yml`, `profiles.yml`: local execution configuration.
