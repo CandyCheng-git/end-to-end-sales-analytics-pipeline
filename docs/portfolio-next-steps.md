@@ -75,6 +75,8 @@ The [M4 readiness review and checklist](olist-m4-readiness.md) records the check
 
 The [2026-12-20 source coverage review](olist-m4-coverage-review.md) could not confirm an official six-month window. Baseline/evaluation remain unset and official targets remain blocked; its evidence-gap table defines what must be resolved before the M4 acceptance and M5 handoff.
 
+The version/download follow-up matched all nine local CSVs to Kaggle's currently served version-2 artifact `2669146`. Original acquisition history, extraction/status cutoffs and monthly completeness remain unverified; identical orders across the compared releases do not establish status refresh or maturity. This advances source provenance without unlocking official targets or the M5 handoff.
+
 Review the core Gold execution evidence, then confirm source coverage and lock formal report periods before generating official targets and building performance. Extend the date dimension through every target-month day. M4 remains In Progress until the target/performance acceptance evidence exists. Stabilise amounts before expanding the report or platform.
 
 ## Completed milestones
