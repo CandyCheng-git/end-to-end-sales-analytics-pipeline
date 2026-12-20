@@ -10,7 +10,7 @@ M0–M3 are complete. M4 covers core Gold, fixed-snapshot simulated targets and 
 | --- | --- | --- |
 | M0–M3 | Synthetic baseline, profiling, Bronze, Silver and fixture CI | Complete; see the historical evidence below |
 | M4 | Core Gold plus fixed-snapshot simulated targets/performance | Verified: pinned inputs, reproducible targets, snapshot availability tests and independent full-data reconciliation |
-| M5 | Repeatable run, checked exports and quality gates | Implemented; rerun and failure-retention evidence in the M5 execution notes |
+| M5 | Repeatable run, checked exports and quality gates | Verified: identical rerun exports; failed inputs/tests keep the previous release |
 | M6 | One Power BI page, three findings and three-minute demo | Refreshable report, verified measures and completed M4/M5 checks |
 | M7 | Marketing funnel | Deferred; reassess after v1.0 |
 | M8 | Databricks / Delta Lake | Deferred; reassess after v1.0 |
@@ -30,7 +30,7 @@ Gold fixtures belong in an isolated warehouse under `data/ci/`. Record full-data
 
 ## M5: Reruns and exports
 
-Implemented in `scripts/run_olist.py`; the [run guide](olist-m5-execution-notes.md) records setup, execution, recovery, contracts and local evidence. Acceptance covers:
+`scripts/run_olist.py` rebuilds the snapshot and publishes a checked export set. The [run guide](olist-m5-execution-notes.md) records the commands, CSV formats, recovery steps and test results. Acceptance covers:
 
 1. Provide one entry point for Olist ingestion → dbt seed/build → checks → export. Stop on the first failure and return nonzero. Keep the synthetic regression available.
 2. Export performance, date/category lookups and a quality summary with fixed columns, dates, decimal precision and NULL representation.

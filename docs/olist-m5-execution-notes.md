@@ -1,6 +1,6 @@
 # M5 repeatable Olist run and checked exports
 
-Implemented from merged `main@f65084c959bc86094593422f5810dad7c370e62d` on `codex/m5-checked-olist-run`. This milestone adds a single local entry point and a checked export handoff. The report and Power BI measures remain M6.
+`scripts/run_olist.py` loads the pinned Olist snapshot, builds Gold and exports checked CSVs. It was built on `codex/m5-checked-olist-run` from `main@f65084c959bc86094593422f5810dad7c370e62d`. Power BI is planned for M6.
 
 ## Run
 
@@ -17,22 +17,22 @@ Or use the repository's Conda environment with Python, DuckDB and dbt on PATH:
 python scripts/run_olist.py
 ```
 
-The default lock is `config/olist_fixed_snapshot.json`. It pins Kaggle version 2 / artifact `2669146`, baseline February–April 2018 and evaluation May–July. Targets are baseline monthly mean GMV ×1.05, rounded half up to BRL 0.01. They retain **Simulated targets — fixed historical snapshot** and `source_coverage_confirmed=false`. Upstream completeness, extraction/status cutoffs and final delivery outcomes remain unconfirmed. These are not the latest certified complete months. See the [metric contract](metric_definitions.md).
+The default lock, `config/olist_fixed_snapshot.json`, pins Kaggle version 2 / artifact `2669146`, baseline February–April 2018 and evaluation May–July. Targets are baseline monthly mean GMV ×1.05, rounded half up to BRL 0.01 and labelled **Simulated targets — fixed historical snapshot**. These are fixed demonstration periods. Upstream completeness, extraction/status cutoffs and final delivery outcomes remain unconfirmed; `source_coverage_confirmed=false`. See the [metric contract](metric_definitions.md).
 
-`--data-dir`, `--snapshot-lock` and `--output-root` accept explicit paths. Alternate locks support synthetic fixture validation; the Olist release identity and comparison periods cannot be changed by relabelling that release. The output root must be a descendant of `data/processed/` or `data/ci/`, separate from sources. Full original-source validation stays local; no source download is part of CI.
+Use `--data-dir`, `--snapshot-lock` and `--output-root` to set paths. Synthetic fixtures use their own lock; Olist runs check the pinned release identity and periods. The output root must be below `data/processed/` or `data/ci/`, separate from sources. CI uses synthetic data. Full source checks run locally.
 
 ## Execution and publication
 
-The entry point checks all nine headers, row counts, byte sizes and hashes before creating a candidate. Each run uses a new warehouse, with these steps:
+The script checks all nine CSV headers, row counts, byte sizes and hashes, then creates a new warehouse and runs:
 
-1. Audited Bronze ingestion and a required Silver dbt build.
-2. Existing target generator and bundle verification against the locked sources, latest complete load, exact Bronze contents and independent Silver baseline.
-3. Explicit target seed and full Silver/core Gold/target dbt build, extending the date dimension through July 31.
-4. Existing independent Decimal checker: original CSV monthly amounts, targets, performance key union, totals, ratios and date coverage.
-5. Fixed CSV export, read-back equality with Gold, unique keys and lookup coverage, export totals against independent CSV calculations, raw-source quality diagnostics/category labels and selected item traces.
-6. Final source/lock, target bundle and code-hash checks, then release publication.
+1. Bronze ingestion with audit records, followed by the Silver dbt build.
+2. Target generation and bundle checks against the source lock, latest load, Bronze contents and independently calculated Silver baseline.
+3. Target seed and full Silver/core Gold/target dbt build, extending the date dimension through July 31.
+4. Independent Decimal reconciliation of CSV monthly amounts, targets, performance keys, totals, ratios and date coverage.
+5. CSV export and read-back checks against Gold, plus independent totals, lookup keys, source quality counts, category labels and selected item traces.
+6. A final check of sources, lock, target bundle and code hashes before publication.
 
-dbt runs with `--warn-error`; nonzero exit, empty results or any status other than success/pass rejects the candidate. Independent Python assertions are required, so optimized Python is refused. The runner sets its own warehouse and relative seed paths. It never opens `data/warehouse/sales.duckdb` for writing.
+dbt runs with `--warn-error`. A nonzero exit, empty results or any status other than success/pass stops the run. Python assertions must be enabled for the independent checker. The script sets its warehouse and relative seed paths; `data/warehouse/sales.duckdb` stays unchanged.
 
 The default root is `data/processed/olist/m5/`. A successful run has:
 
@@ -47,9 +47,9 @@ releases/<run_id>/
   silver/, seed/, gold/             # dbt artifacts and separate *-logs/ directories
 ```
 
-A private `.pending-<run_id>` directory is renamed to the release only after validation. `os.replace` then switches the one `current.json` pointer on the same filesystem. Previous releases are retained; files are never copied over a live export set. A failure returns nonzero and leaves the previous pointer unchanged. If pointer replacement fails after the directory rename, a complete unreferenced release may remain; consumers still use the old pointer. There is no cross-filesystem publication or scheduled orchestration.
+After validation, the script renames `.pending-<run_id>` to the release directory and uses `os.replace` to switch `current.json` on the same filesystem. Previous releases remain available. A failed run returns nonzero and keeps the old pointer. If replacing the pointer fails after the rename, the complete new release may remain unreferenced; readers still use the old one.
 
-The manifest records the run, source lock, target version, runtime/code hashes, exact dbt commands and result-artifact hashes, export contracts/checksums, independent reconciliation and limitations. dbt commands retain the original staging paths as execution evidence; those paths move with the release. Run IDs, timestamps, warehouse audit data and execution paths differ on rerun; ordered export bytes and target seed bytes must match.
+The manifest records source and target versions, runtime and code hashes, dbt commands and result hashes, export columns and checksums, reconciliation results and limitations. Recorded dbt commands contain the staging paths used during execution; their files move with the release. Run IDs, timestamps, audit records and paths change on rerun. Sorted exports and target seeds must have identical bytes.
 
 ## Export contract version 1
 
@@ -62,7 +62,7 @@ All CSVs are UTF-8 without BOM, comma separated, LF terminated and header first.
 | `categories.csv` | One row per Gold category key: `category_key`, `product_category_name`, `product_category_name_english`, `category_mapping_status`; includes missing/untranslated classifications |
 | `quality_summary.csv` | One scope row: snapshot/version/label, all Gold performance totals, then source rows, order/item counts, missing/untranslated product counts, delivered-order item/payment exceptions and signed/absolute payment differences; exact order in the manifest |
 
-Quality performance totals use the evaluation scope. Source rows, product counts and order/payment diagnostics use the **whole snapshot**, not just the evaluation period. Nonzero source payment differences and retained source anomalies are disclosed, not forced to zero. They differ from test failures, which prevent publication. `item_trace.json` records one deterministic delivered source item per selected month with activity, checked through Silver and Gold to its evaluation export cell. Baseline items support target inputs and do not appear as evaluation actual rows.
+Performance totals cover the evaluation period. Source rows, product counts and order/payment diagnostics cover the **whole snapshot**. The quality summary reports source payment differences and other retained anomalies; failing tests stop publication. `item_trace.json` traces one delivered source item per selected month with activity through Silver and Gold to its evaluation export cell. The selection is deterministic. Baseline items support target inputs and stay outside evaluation actuals.
 
 Missing targets remain NULL, target-only cells have zero actual only when the declared snapshot month is available, and a zero target has NULL achievement. The gate rejects unavailable target months. Headline Actual includes untargeted categories; Gap/Achievement use matched categories. Do not subtract Target from headline Actual or average row ratios. Recompute filtered ratios from matched amounts and retain untargeted GMV and coverage flags.
 
@@ -78,15 +78,15 @@ Get-Content -Raw (Join-Path $releasePath 'manifest.json')
 Get-ChildItem (Join-Path $releasePath 'exports')
 ```
 
-Check the manifest hash against `current.json`, then the file hashes against the manifest. Load all four CSVs from that same resolved release. Convert `\N` to null before assigning date/decimal/boolean types. Use category keys and `month_start` for joins; English names are labels. Filter to whole evaluation months/categories. Keep the simulated label and unconfirmed-coverage limitation visible. This defines the handoff; no BI report or refresh has been built or verified in M5.
+Check the manifest hash against `current.json`, then file hashes against the manifest. Load all four CSVs from that release. Convert `\N` to null before assigning date/decimal/boolean types. Join on category keys and `month_start`; English names are labels. Filter to whole evaluation months and categories, and display the simulated label and coverage limitation. BI refresh is still untested and belongs to M6.
 
 On failure, keep consuming the existing `current.json`; inspect the command's output, fix the input or environment and rerun the same command. Do not merge individual files from different releases. The runner removes its failed candidate and lock on ordinary exceptions. Capture stdout/stderr if failed-run diagnostics are needed after cleanup. A killed process or machine interruption can leave `.run.lock` and `.pending-*`; confirm no writer is running before removing those stale local files. Never remove the release referenced by `current.json`. Retained history has no automatic garbage collection.
 
 ## Validation evidence
 
-The validation results below are recorded after executing the implementation, separately from historical [M4 evidence](olist-m4-target-execution-notes.md). Full-source inputs and generated evidence remain excluded from Git. Fixture CI retains the earlier Silver/core/target rejection cases and the synthetic regression, and adds `scripts/ci_olist_run.py`.
+The following local checks ran on 2026-12-20. Earlier model checks are in the [M4 notes](olist-m4-target-execution-notes.md). Source data and generated results stay out of Git. CI retains the Silver/core/target rejection cases and synthetic regression, with `scripts/ci_olist_run.py` added for M5.
 
-Local execution on 2026-12-20 used the existing Docker runtime with the repository bind-mounted at `/app` and networking disabled: Python 3.12.16, DuckDB 1.5.6, dbt Core 1.12.8 and dbt-duckdb 1.12.0. CI uses its own pinned versions; these local results do not claim a remote CI run.
+The local Docker runtime had the repository mounted at `/app` and networking disabled: Python 3.12.16, DuckDB 1.5.6, dbt Core 1.12.8 and dbt-duckdb 1.12.0. CI uses the versions pinned in its workflow.
 
 | Executed check | Observed result |
 | --- | --- |
@@ -108,4 +108,4 @@ Both successful releases remain local under that output root. The original wareh
 
 May–July export totals match M4: headline Actual BRL 2,701,576.01; Target 2,890,994.04; matched Actual 2,699,445.98; untargeted GMV 2,130.03; Gap −191,548.06; shortfalls 507,765.33; offsets 316,217.27. The bridges reconcile to the cent. Target version remains `snapshot-v1-77136e836085b891336c`. The performance CSV SHA256 is `791ac7d319a0ff6e82d4586f819b5cf45bfde3a66971e6182dbc72f16d392448`.
 
-The quality summary independently retained 610 products missing categories, 13 with unmapped translations, one delivered order missing payments and 569 delivered orders with nonzero comparable payment differences (signed BRL 2,831.48; absolute 3,233.00). These are whole-snapshot observations with the upstream limitations above. M5 validates the local snapshot and handoff; it does not certify source coverage, final delivery status or BI measures.
+The quality summary reports 610 products missing categories, 13 with unmapped translations, one delivered order missing payments and 569 delivered orders with nonzero comparable payment differences (signed BRL 2,831.48; absolute 3,233.00). These counts and amounts were independently checked against the CSVs and cover the whole snapshot.

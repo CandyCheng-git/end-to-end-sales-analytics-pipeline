@@ -15,10 +15,10 @@ An 11-row synthetic sales pipeline also runs without the Olist download. It prod
 | Target sensitivity | Read-only CLI comparing 0%, 5% and 10% uplifts, with CSV reconciliation, category shortfalls and rank changes |
 | Validation | Python tests and dbt fixture builds in GitHub Actions; full-source checks run locally |
 | Olist targets | Fixed-snapshot generator, simulated target/month seeds, category performance and comparison totals |
-| Olist M5 run | One ingestion-to-export entry point, independent reconciliation and atomic release pointer |
+| Olist M5 run | One command to rebuild, reconcile and export; failed runs keep the last successful release |
 | Next work | One Power BI page |
 
-M4 includes fixed-snapshot simulated targets and performance; M5 adds checked exports and a repeatable run. Baseline is February–April 2018; evaluation is May–July. Upstream completeness and final delivery outcomes remain unverified. See the [M4 evidence](docs/olist-m4-target-execution-notes.md) and [M5 run guide and evidence](docs/olist-m5-execution-notes.md). Power BI remains M6.
+Olist targets and exports use a fixed historical snapshot: February–April 2018 for baseline and May–July for evaluation. Upstream completeness and final delivery outcomes remain unverified. The [M4 notes](docs/olist-m4-target-execution-notes.md) record the models and targets; the [M5 guide](docs/olist-m5-execution-notes.md) covers the full run and exports. Power BI is planned for M6.
 
 ## Data and business question
 
@@ -107,7 +107,7 @@ docker compose build pipeline
 docker compose run --rm pipeline python scripts/run_olist.py
 ```
 
-The entry point validates the snapshot lock, ingests into a new warehouse, builds Silver, generates/verifies simulated targets, seeds/builds Gold, independently reconciles original CSVs and reads back the exports. Any failure returns nonzero and keeps the previous publication. The existing `data/warehouse/sales.duckdb` is not used or changed by this command.
+The script checks the snapshot, loads a new warehouse, builds Silver and Gold with simulated targets, and reconciles the results against the original CSVs. It reads back each export before publishing. A failed run returns nonzero and keeps the last successful release. The existing `data/warehouse/sales.duckdb` stays unchanged.
 
 Resolve `data/processed/olist/m5/current.json` once per refresh, then read all files from that release's `exports/` directory: `performance.csv`, `dates.csv`, `categories.csv` and `quality_summary.csv`. BRL uses two decimals, ratios use 12 decimals, dates use ISO format and NULL is `\N`. The manifest records column contracts, checksums, source/target identity, run and limitations. See the [M5 guide](docs/olist-m5-execution-notes.md) for recovery, validation and refresh instructions.
 
@@ -169,7 +169,7 @@ These are synthetic sample values. The CSV can be imported into Power BI; a repo
 | --- | --- |
 | M0–M3 | Complete: synthetic baseline, source profiling, Bronze and Silver |
 | M4 | Verified under the fixed-snapshot scope; see execution evidence |
-| M5 | Implemented: repeatable Olist run, checked exports and publication gates; see local execution evidence |
+| M5 | Verified: one Olist command, checked exports, repeatable results and failure recovery |
 | M6 | Planned: one Power BI page, three findings and a three-minute demo, after M4/M5 acceptance |
 | M7–M9 | Deferred: marketing funnel, Databricks/Delta, incremental processing and benchmarks |
 
