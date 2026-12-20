@@ -34,8 +34,8 @@ unit_tests:
     given:
       - input: ref('mart_olist_monthly_category_performance')
         rows:
-          - {category_key: A, has_target: true, comparison_eligible: true, actual_gmv_brl: 300, target_gmv_brl: 500, shortfall_brl: 200, positive_offset_brl: 0}
-          - {category_key: B, has_target: true, comparison_eligible: true, actual_gmv_brl: 700, target_gmv_brl: 500, shortfall_brl: 0, positive_offset_brl: 200}
+          - {category_key: A, has_target: true, comparison_eligible: true, actual_gmv_brl: 0, target_gmv_brl: 200, shortfall_brl: 200, positive_offset_brl: 0}
+          - {category_key: B, has_target: true, comparison_eligible: true, actual_gmv_brl: 1000, target_gmv_brl: 800, shortfall_brl: 0, positive_offset_brl: 200}
           - {category_key: new, has_target: false, comparison_eligible: false, actual_gmv_brl: 50, target_gmv_brl: null, shortfall_brl: null, positive_offset_brl: null}
     expect:
       rows:
