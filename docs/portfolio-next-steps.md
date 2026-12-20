@@ -73,6 +73,8 @@ Keep the existing Bronze/Silver models and regression baseline. Restart deferred
 
 The [M4 readiness review and checklist](olist-m4-readiness.md) records the checks against merged main and the next models, tests and acceptance gates.
 
+The [2026-12-20 source coverage review](olist-m4-coverage-review.md) could not confirm an official six-month window. Baseline/evaluation remain unset and official targets remain blocked; its evidence-gap table defines what must be resolved before the M4 acceptance and M5 handoff.
+
 Review the core Gold execution evidence, then confirm source coverage and lock formal report periods before generating official targets and building performance. Extend the date dimension through every target-month day. M4 remains In Progress until the target/performance acceptance evidence exists. Stabilise amounts before expanding the report or platform.
 
 ## Completed milestones
