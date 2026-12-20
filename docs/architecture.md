@@ -18,7 +18,7 @@
 - **Data source:** fixed synthetic CSV (no live API ingestion). `requests` in the environment is reserved for future API ingestion.
 - **Storage:** DuckDB runs locally. Databricks is deferred.
 - **Execution:** manual/Compose only. No scheduling, retry or production orchestration is implemented.
-- **Testing:** GitHub Actions runs Python unit tests and a fixture-based dbt integration build covering Olist Silver plus the synthetic baseline. It does not execute the owner's original historical Olist CSVs.
+- **Testing:** GitHub Actions runs Python unit tests and fixture-based dbt builds covering Olist Silver, core Gold and the synthetic baseline. It does not execute the owner's original historical Olist CSVs.
 
 ## Olist Bronze and Silver (M1–M3, completed)
 
@@ -31,7 +31,7 @@ flowchart LR
     C --> D[dbt Silver: 9 typed staging views]
     D --> E[ZIP-prefix geolocation table]
     D --> F[Product translation enrichment view]
-    D --> G[Gold fact/dimensions: M4 planned]
+    D --> G[Core Gold facts/dimensions and actuals: M4 In Progress]
     E --> G
     F --> G
     G -. Future .-> H[Power BI: M6 planned]
@@ -45,4 +45,4 @@ Olist raw CSVs and the default warehouse in `data/warehouse/sales.duckdb` are ke
 
 ## Standalone analysis
 
-The [target-sensitivity script](olist-target-sensitivity.md) reads the existing Olist Silver models and checks monthly actuals against the original CSVs. It writes local analysis files without changing the warehouse. Official Gold models and the Power BI report remain planned.
+The [target-sensitivity script](olist-target-sensitivity.md) reads the existing Olist Silver models and checks monthly actuals against the original CSVs. It writes local analysis files without changing the warehouse. Eight [core Gold models](olist-m4-core-execution-notes.md) are now implemented. Official targets/performance and the Power BI report remain planned.

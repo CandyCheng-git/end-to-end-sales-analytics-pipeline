@@ -1,6 +1,6 @@
 # M4 readiness and implementation checklist
 
-Reviewed on 2026-12-19 against `main@11facb9f5aacb1db81800aae4f99e2338376f1e2`, after PRs #7–#9 merged. This is an input check and work plan. Gold implementation has not started, and M4 remains planned.
+Reviewed on 2026-12-19 against `main@11facb9f5aacb1db81800aae4f99e2338376f1e2`, after PRs #7–#9 merged. This is a historical input check and work plan. At that review Gold implementation had not started. M4 is now In Progress; the [2026-12-20 core execution notes](olist-m4-core-execution-notes.md) record the implemented subset and current checks. Official targets remain blocked on confirmed coverage.
 
 **Core Gold work can start. Official target generation must wait for confirmed source coverage and agreed report periods.** The [model design](olist-m4-design-plan.md) and [metric contract](metric_definitions.md) agree on grains, amounts, missing values and target rules. No metric change is needed to begin the dimensions, summaries, facts, audit and monthly actuals.
 
@@ -36,7 +36,7 @@ Core models and synthetic Gold tests can proceed while this remains unresolved. 
 
 ## Model work, in dependency order
 
-All names below are planned. Keep natural keys and full refresh. Existing `stg_olist_*` and `int_olist_products_enriched` provide the inputs; preserve the synthetic sales models.
+The table below is the original planned inventory; see the core execution notes for implementation status. Keep natural keys and full refresh. Existing `stg_olist_*` and `int_olist_products_enriched` provide the inputs; preserve the synthetic sales models.
 
 | Order | Model and grain | Required behaviour |
 | --- | --- | --- |
