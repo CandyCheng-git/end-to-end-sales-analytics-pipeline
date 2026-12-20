@@ -1,5 +1,6 @@
 """Target contract tests with synthetic CSVs, isolated databases and real receipts."""
 import json
+from decimal import Decimal
 
 import duckdb
 import pytest
@@ -7,6 +8,7 @@ import pytest
 from scripts import generate_olist_targets as targets
 from scripts.ci_olist_target_fixtures import seed
 from scripts.ingest_olist import ingest_olist
+from scripts.check_olist_targets import check_achievement
 
 
 @pytest.fixture
@@ -58,6 +60,22 @@ def test_rounding_uses_half_up_cents(amount, expected):
 def test_invalid_required_amounts(value):
     with pytest.raises(ValueError):
         targets.cents(value)
+
+
+@pytest.mark.parametrize("ratio,actual,target,valid", [
+    (None, "5", "0", True),
+    (None, "0", "0", True),
+    (0, "5", "0", False),
+    (1.25, "5", "4", True),
+    (1, "5", "4", False),
+    (None, "5", "4", False),
+])
+def test_checker_achievement_handles_zero_and_rejects_wrong_ratios(ratio, actual, target, valid):
+    if valid:
+        check_achievement(ratio, Decimal(actual), Decimal(target))
+    else:
+        with pytest.raises(AssertionError):
+            check_achievement(ratio, Decimal(actual), Decimal(target))
 
 
 @pytest.mark.parametrize("change", ["coverage", "period", "missing_file", "source", "loaded", "silver", "audit"])

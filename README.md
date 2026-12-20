@@ -15,7 +15,7 @@ An 11-row synthetic sales pipeline also runs without the Olist download. It prod
 | Target sensitivity | Read-only CLI comparing 0%, 5% and 10% uplifts, with CSV reconciliation, category shortfalls and rank changes |
 | Validation | Python tests and dbt fixture builds in GitHub Actions; full-source checks run locally |
 | Olist targets | Fixed-snapshot generator, simulated target/month seeds, category performance and comparison totals |
-| Next work | Review M4 acceptance, then checked Gold exports and one Power BI page |
+| Next work | Checked Gold exports and one Power BI page |
 
 M4 now includes fixed-snapshot simulated targets and performance. Baseline is February–April 2018; evaluation is May–July. Upstream completeness and final delivery outcomes remain unverified. See the [M4 execution evidence](docs/olist-m4-target-execution-notes.md). Power BI, checked exports and orchestration are later milestones.
 
@@ -153,7 +153,7 @@ These are synthetic sample values. The CSV can be imported into Power BI; a repo
 | Milestone | Status and scope |
 | --- | --- |
 | M0–M3 | Complete: synthetic baseline, source profiling, Bronze and Silver |
-| M4 | Implemented under the fixed-snapshot scope; see execution evidence and PR acceptance |
+| M4 | Verified under the fixed-snapshot scope; see execution evidence |
 | M5 | Planned: repeatable Olist Gold run, checked exports and quality gates |
 | M6 | Planned: one Power BI page, three findings and a three-minute demo, after M4/M5 acceptance |
 | M7–M9 | Deferred: marketing funnel, Databricks/Delta, incremental processing and benchmarks |

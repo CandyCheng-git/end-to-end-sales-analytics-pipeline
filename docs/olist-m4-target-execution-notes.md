@@ -25,7 +25,7 @@ Runtime: existing Docker image, Python 3.12.16, DuckDB 1.5.6, dbt Core 1.12.8 / 
 
 | Check | Observed result |
 | --- | --- |
-| Python suite | 59 passed |
+| Python suite | 65 passed |
 | Existing Silver/core fixture phases | `PASS=81` / `PASS=143`; independent tuple checks and all eight core rejection cases passed |
 | Extended target fixture build | `PASS=155 WARN=0 ERROR=0`: 21 models, 2 seeds, 121 data tests, 10 unit tests and 1 path-guard hook |
 | Fixture independent comparison | 9 target cells, 10 performance cells; headline Actual 28.00, Target 28.56, matched Actual 20.00, untargeted 8.00, Gap −8.56 |
@@ -35,6 +35,8 @@ Runtime: existing Docker image, Python 3.12.16, DuckDB 1.5.6, dbt Core 1.12.8 / 
 | Full original snapshot, isolated copy | Same M4 selection: `PASS=155 WARN=0 ERROR=0`; independent raw CSV/Gold reconciliation passed |
 
 Unit cases cover empty selections, missing/zero targets, unavailable snapshot months, >100% achievement, new categories, zero net gap with nonzero offsets and date extension. Python cases cover exact half-up cents, missing baseline activity, source/load/Silver drift, malformed keys/dates/amounts, evaluation isolation, output integrity, repeatability, unsafe output paths and failed-write cleanup. The fixture workflow retains the original Silver and synthetic checks.
+
+The merge review added zero-target aggregate checks. The independent checker now requires NULL achievement when total Target is zero, consistent with Gold and the metric contract. The updated suite and full-snapshot reconciliation passed; amounts and target version were unchanged.
 
 ## Full-data results
 

@@ -1,6 +1,6 @@
 # M4 Gold model design
 
-M4 will support monthly category GMV against simulated targets. The question is where a sales manager should investigate below-target results first. Core models, fixed-snapshot targets and performance are implemented and locally verified; PR review remains pending. See the [core execution notes](olist-m4-core-execution-notes.md), [delivery plan](portfolio-next-steps.md) and [metric definitions](metric_definitions.md).
+M4 supports monthly category GMV against simulated targets. The question is where a sales manager should investigate below-target results first. Core models, fixed-snapshot targets and performance are implemented and verified. See the [core execution notes](olist-m4-core-execution-notes.md), [delivery plan](portfolio-next-steps.md) and [metric definitions](metric_definitions.md).
 
 The December 2026 scope replaces the earlier full M4 design. It keeps full refresh and natural business keys, with `_olist_` model names to separate Olist from the synthetic example.
 
@@ -78,7 +78,7 @@ Fixtures need multiple items/payments, missing and zero payments, nonzero differ
 - [x] Target rule, versions, fixed periods, hashes, snapshot availability and simulated labels are recorded and reproducible; upstream coverage stays unconfirmed.
 - [x] Missing/zero targets, coverage and total boundaries pass.
 - [x] Gold fixtures and synthetic regression pass; full-data local results are recorded separately.
-- [x] [Target execution notes](olist-m4-target-execution-notes.md) record local M4 acceptance; merge review is pending.
+- [x] [Target execution notes](olist-m4-target-execution-notes.md) record M4 acceptance under the fixed-snapshot scope.
 
 ## Gap analysis and release review
 

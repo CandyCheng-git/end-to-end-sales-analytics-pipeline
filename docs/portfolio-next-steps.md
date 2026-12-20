@@ -2,14 +2,14 @@
 
 The v1.0 report will help a sales manager compare monthly delivered item GMV with simulated category targets and decide where to investigate first. It will use one Power BI page, three findings and a short demo. The agreed scope dates from 2026-12-09.
 
-M0–M3 are complete. M4 implementation and local acceptance now cover core Gold, fixed-snapshot simulated targets and performance; [execution evidence](olist-m4-target-execution-notes.md) records the results. PR review is pending. Upstream coverage remains unconfirmed. M5–M6 remain planned. The separate [target-sensitivity CLI](olist-target-sensitivity.md) compares 0%, 5% and 10% assumptions.
+M0–M3 are complete. M4 implementation and local acceptance now cover core Gold, fixed-snapshot simulated targets and performance; [execution evidence](olist-m4-target-execution-notes.md) records the results. Upstream coverage remains unconfirmed. M5–M6 remain planned. The separate [target-sensitivity CLI](olist-target-sensitivity.md) compares 0%, 5% and 10% assumptions.
 
 ## Milestones
 
 | Milestone | Work | Acceptance |
 | --- | --- | --- |
 | M0–M3 | Synthetic baseline, profiling, Bronze, Silver and fixture CI | Complete; see the historical evidence below |
-| M4 (Review pending) | Core Gold plus fixed-snapshot simulated targets/performance | Pinned inputs, reproducible targets, snapshot availability tests and independent full-data reconciliation |
+| M4 | Core Gold plus fixed-snapshot simulated targets/performance | Verified: pinned inputs, reproducible targets, snapshot availability tests and independent full-data reconciliation |
 | M5 | Repeatable run, checked exports and quality gates | Rebuild the same snapshot, reconcile exports to Gold, stop publication on failure |
 | M6 | One Power BI page, three findings and three-minute demo | Refreshable report, verified measures and completed M4/M5 checks |
 | M7 | Marketing funnel | Deferred; reassess after v1.0 |
@@ -75,7 +75,7 @@ The [M4 readiness review and checklist](olist-m4-readiness.md) records the check
 
 The [coverage review](olist-m4-coverage-review.md) preserves the missing upstream evidence and verified version-2 file binding. On 2026-12-20 the user accepted a fixed historical snapshot for M4. The revised [metric contract](metric_definitions.md) pins February–April / May–July 2018 and labels all targets as simulated; it does not certify upstream completeness or final order statuses.
 
-The generator, target/month seeds, date extension, performance tests, independent full-data reconciliation and repeatability checks now have local evidence. Review and merge the M4 change before starting M5 from main. M5 exports and orchestration are outside this task.
+The generator, target/month seeds, date extension, performance tests, independent full-data reconciliation and repeatability checks now have local evidence. M5 exports and orchestration are outside this task.
 
 ## Completed milestones
 

@@ -23,6 +23,13 @@ def rows(directory, filename):
         return list(csv.DictReader(stream))
 
 
+def check_achievement(ratio, actual, target):
+    if not target:
+        assert ratio is None, "Achievement must be NULL without a positive target"
+    else:
+        assert ratio is not None and abs(Decimal(str(ratio))-actual/target) < Decimal("1e-12"), "Achievement differs from matched amounts"
+
+
 def check(data_dir, db_path, bundle):
     manifest = verify_bundle(bundle)
     lock = manifest["snapshot_lock"]
@@ -74,9 +81,7 @@ def check(data_dir, db_path, bundle):
             assert row["gap_brl"] == gap
             assert row["shortfall_brl"] == (None if gap is None else max(-gap, Decimal(0)))
             assert row["positive_offset_brl"] == (None if gap is None else max(gap, Decimal(0)))
-            ratio = None if not target else actual/target
-            assert (row["achievement_ratio"] is None if ratio is None
-                    else abs(Decimal(str(row["achievement_ratio"]))-ratio) < Decimal("1e-12"))
+            check_achievement(row["achievement_ratio"], actual, target)
         total = records("select * from analytics.mart_olist_performance_totals")[0]
         headline = sum(evaluation.values(), Decimal(0))
         target_total = sum(targets.values(), Decimal(0))
@@ -92,7 +97,7 @@ def check(data_dir, db_path, bundle):
         assert total["untargeted_category_count"] == len({c for m,c in set(evaluation)-set(targets)})
         assert total["gap_brl"] == matched-target_total == offsets-shortfall
         assert total["comparable_shortfall_brl"] == shortfall and total["comparable_positive_offset_brl"] == offsets
-        assert abs(Decimal(str(total["achievement_ratio"]))-matched/target_total) < Decimal("1e-12")
+        check_achievement(total["achievement_ratio"], matched, target_total)
         assert not total["source_coverage_confirmed"] and total["is_simulated"]
         for month in lock["evaluation_months"]:
             first = date.fromisoformat(month)
