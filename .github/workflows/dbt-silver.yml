@@ -55,6 +55,8 @@ jobs:
           dbt build --project-dir dbt --profiles-dir . --indirect-selection cautious --select "stg_olist_*" "int_olist_*" tag:olist_core tag:olist_targets --vars '{olist_date_end: "2018-06-30"}'
           python scripts/check_olist_targets.py --data-dir data/ci/target-source --db-path data/ci/sales.duckdb --bundle data/ci/target-bundle
           python scripts/ci_olist_target_fixtures.py reject
+      - name: Verify the single Olist entry point, exports, reruns and failure retention
+        run: python scripts/ci_olist_run.py
       - name: Rebuild synthetic sales regression
         run: |
           python scripts/ingest_sales.py

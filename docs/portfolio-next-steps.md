@@ -2,7 +2,7 @@
 
 The v1.0 report will help a sales manager compare monthly delivered item GMV with simulated category targets and decide where to investigate first. It will use one Power BI page, three findings and a short demo. The agreed scope dates from 2026-12-09.
 
-M0–M3 are complete. M4 implementation and local acceptance now cover core Gold, fixed-snapshot simulated targets and performance; [execution evidence](olist-m4-target-execution-notes.md) records the results. Upstream coverage remains unconfirmed. M5–M6 remain planned. The separate [target-sensitivity CLI](olist-target-sensitivity.md) compares 0%, 5% and 10% assumptions.
+M0–M3 are complete. M4 covers core Gold, fixed-snapshot simulated targets and performance; [execution evidence](olist-m4-target-execution-notes.md) records the results. M5 adds the [single run entry point and checked exports](olist-m5-execution-notes.md). Upstream coverage remains unconfirmed. M6 remains planned. The separate [target-sensitivity CLI](olist-target-sensitivity.md) compares 0%, 5% and 10% assumptions.
 
 ## Milestones
 
@@ -10,7 +10,7 @@ M0–M3 are complete. M4 implementation and local acceptance now cover core Gold
 | --- | --- | --- |
 | M0–M3 | Synthetic baseline, profiling, Bronze, Silver and fixture CI | Complete; see the historical evidence below |
 | M4 | Core Gold plus fixed-snapshot simulated targets/performance | Verified: pinned inputs, reproducible targets, snapshot availability tests and independent full-data reconciliation |
-| M5 | Repeatable run, checked exports and quality gates | Rebuild the same snapshot, reconcile exports to Gold, stop publication on failure |
+| M5 | Repeatable run, checked exports and quality gates | Verified: identical rerun exports; failed inputs/tests keep the previous release |
 | M6 | One Power BI page, three findings and three-minute demo | Refreshable report, verified measures and completed M4/M5 checks |
 | M7 | Marketing funnel | Deferred; reassess after v1.0 |
 | M8 | Databricks / Delta Lake | Deferred; reassess after v1.0 |
@@ -30,14 +30,14 @@ Gold fixtures belong in an isolated warehouse under `data/ci/`. Record full-data
 
 ## M5: Reruns and exports
 
-Extend the existing Python and Silver CI checks:
+`scripts/run_olist.py` rebuilds the snapshot and publishes a checked export set. The [run guide](olist-m5-execution-notes.md) records the commands, CSV formats, recovery steps and test results. Acceptance covers:
 
 1. Provide one entry point for Olist ingestion → dbt seed/build → checks → export. Stop on the first failure and return nonzero. Keep the synthetic regression available.
 2. Export performance, date/category lookups and a quality summary with fixed columns, dates, decimal precision and NULL representation.
 3. Record snapshot, target version and run in an export manifest. Publish a complete set only after checks pass; never mix old and new files into an apparent success.
 4. Test rerun consistency, malformed/missing input, export keys/totals, selected-period boundaries, missing coverage, zero net gap, offsets and achievement above 100%.
 5. Trace selected items from source through Silver, Gold and export. Use an independent calculation, not a second invocation of the same query.
-6. Document setup, execution, failure recovery, coverage limitations and BI refresh.
+6. Document setup, execution, failure recovery, coverage limitations and the export handoff for a future BI refresh.
 
 M4 checks individual models. M5 checks the run across steps; it does not require a new orchestration platform.
 
@@ -75,7 +75,7 @@ The [M4 readiness review and checklist](olist-m4-readiness.md) records the check
 
 The [coverage review](olist-m4-coverage-review.md) preserves the missing upstream evidence and verified version-2 file binding. On 2026-12-20 the user accepted a fixed historical snapshot for M4. The revised [metric contract](metric_definitions.md) pins February–April / May–July 2018 and labels all targets as simulated; it does not certify upstream completeness or final order statuses.
 
-The generator, target/month seeds, date extension, performance tests, independent full-data reconciliation and repeatability checks now have local evidence. M5 exports and orchestration are outside this task.
+The generator, target/month seeds, date extension, performance tests, independent full-data reconciliation and repeatability checks have M4 evidence. M5 adds isolated full-run warehouses, checked performance/lookups/quality exports and an atomic publication pointer. M6 has not started.
 
 ## Completed milestones
 

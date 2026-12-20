@@ -15,9 +15,10 @@ An 11-row synthetic sales pipeline also runs without the Olist download. It prod
 | Target sensitivity | Read-only CLI comparing 0%, 5% and 10% uplifts, with CSV reconciliation, category shortfalls and rank changes |
 | Validation | Python tests and dbt fixture builds in GitHub Actions; full-source checks run locally |
 | Olist targets | Fixed-snapshot generator, simulated target/month seeds, category performance and comparison totals |
-| Next work | Checked Gold exports and one Power BI page |
+| Olist M5 run | One command to rebuild, reconcile and export; failed runs keep the last successful release |
+| Next work | One Power BI page |
 
-M4 now includes fixed-snapshot simulated targets and performance. Baseline is February–April 2018; evaluation is May–July. Upstream completeness and final delivery outcomes remain unverified. See the [M4 execution evidence](docs/olist-m4-target-execution-notes.md). Power BI, checked exports and orchestration are later milestones.
+Olist targets and exports use a fixed historical snapshot: February–April 2018 for baseline and May–July for evaluation. Upstream completeness and final delivery outcomes remain unverified. The [M4 notes](docs/olist-m4-target-execution-notes.md) record the models and targets; the [M5 guide](docs/olist-m5-execution-notes.md) covers the full run and exports. Power BI is planned for M6.
 
 ## Data and business question
 
@@ -38,7 +39,8 @@ flowchart LR
     E --> F[Local CSV and JSON results]
     D --> G[Olist core Gold]
     G --> T[Fixed-snapshot simulated targets and performance]
-    G -. Planned M6 .-> H[One-page Power BI]
+    T --> X[M5 checked export release]
+    X -. Planned M6 .-> H[One-page Power BI]
 ```
 
 Items, payments and reviews retain separate grains. ZIP observations are aggregated before joining. The sensitivity script checks Silver monthly amounts against an independent calculation from the original CSVs and leaves the warehouse unchanged. See the [architecture notes](docs/architecture.md).
@@ -96,6 +98,19 @@ The [M4 execution notes](docs/olist-m4-target-execution-notes.md) give the isola
 
 Keep `DBT_OLIST_SEED_DIR` **relative to `dbt/`**, such as `../data/processed/olist/targets`. Absolute paths are rejected because dbt can overwrite them with compiled output. The repository's seed files contain headers only; they cannot pass target acceptance without a generated bundle. Full-data outputs stay local.
 
+## Run Olist through checked exports
+
+With the nine pinned CSVs in `data/raw/olist/`, run from the repository root:
+
+```powershell
+docker compose build pipeline
+docker compose run --rm pipeline python scripts/run_olist.py
+```
+
+The script checks the snapshot, loads a new warehouse, builds Silver and Gold with simulated targets, and reconciles the results against the original CSVs. It reads back each export before publishing. A failed run returns nonzero and keeps the last successful release. The existing `data/warehouse/sales.duckdb` stays unchanged.
+
+Resolve `data/processed/olist/m5/current.json` once per refresh, then read all files from that release's `exports/` directory: `performance.csv`, `dates.csv`, `categories.csv` and `quality_summary.csv`. BRL uses two decimals, ratios use 12 decimals, dates use ISO format and NULL is `\N`. The manifest records column contracts, checksums, source/target identity, run and limitations. See the [M5 guide](docs/olist-m5-execution-notes.md) for recovery, validation and refresh instructions.
+
 ## Compare simulated targets
 
 After Olist Bronze and Silver are available, run the standalone sensitivity analysis:
@@ -129,7 +144,7 @@ Or run `python -m pytest -q` in the project environment.
 
 CI creates synthetic Olist fixtures in `data/ci/sales.duckdb` and sets `DBT_DUCKDB_PATH` for that build. The fixture seeder must not write to the full local warehouse. CI does not download or validate the original Olist CSVs.
 
-The workflow also builds Gold and fixed-snapshot targets/performance, checks independent fixture amounts and exercises rejection cases. The [M4 target notes](docs/olist-m4-target-execution-notes.md) record local results separately from the historical main CI table above.
+The workflow also builds Gold and fixed-snapshot targets/performance, checks independent fixture amounts and exercises rejection cases. M5 fixture acceptance runs the single entry point twice, verifies export identity and rejects bad inputs and corrupted exports/Gold. The [M4 target notes](docs/olist-m4-target-execution-notes.md) and [M5 evidence](docs/olist-m5-execution-notes.md) record local results separately from the historical main CI table above.
 
 Recorded full-data local runs include:
 
@@ -154,11 +169,11 @@ These are synthetic sample values. The CSV can be imported into Power BI; a repo
 | --- | --- |
 | M0–M3 | Complete: synthetic baseline, source profiling, Bronze and Silver |
 | M4 | Verified under the fixed-snapshot scope; see execution evidence |
-| M5 | Planned: repeatable Olist Gold run, checked exports and quality gates |
+| M5 | Verified: one Olist command, checked exports, repeatable results and failure recovery |
 | M6 | Planned: one Power BI page, three findings and a three-minute demo, after M4/M5 acceptance |
 | M7–M9 | Deferred: marketing funnel, Databricks/Delta, incremental processing and benchmarks |
 
-The planned report will show Actual GMV, Target, Gap and Achievement by full purchase month and category. Reviews, repeat/retention, delivery and seller analysis, extra BI pages and a separate payment fact are deferred. Targets describe the pinned historical snapshot and remain labelled simulated. Checked exports and BI measures need M5/M6 acceptance.
+The planned report will show Actual GMV, Target, Gap and Achievement by full purchase month and category. Reviews, repeat/retention, delivery and seller analysis, extra BI pages and a separate payment fact are deferred. Targets describe the pinned historical snapshot and remain labelled simulated. BI measures and the report need M6 acceptance.
 
 Use the [delivery plan](docs/portfolio-next-steps.md), [Gold design](docs/olist-m4-design-plan.md) and [metric definitions](docs/metric_definitions.md) for that work. The [historical Silver preflight](docs/olist-m4-preflight-notes.md) is a reference snapshot, not Gold acceptance.
 
