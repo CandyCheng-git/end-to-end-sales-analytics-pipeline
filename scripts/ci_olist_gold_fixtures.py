@@ -17,7 +17,10 @@ from decimal import Decimal
 
 import duckdb
 
-import ci_olist_fixtures as silver
+try:
+    from . import ci_olist_fixtures as silver
+except ImportError:
+    import ci_olist_fixtures as silver
 
 
 def fixtures():

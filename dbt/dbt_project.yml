@@ -3,6 +3,8 @@ version: '1.0.0'
 config-version: 2
 profile: sales_analytics
 model-paths: ['models']
+seed-paths: ["{{ env_var('DBT_OLIST_SEED_DIR', 'seeds') }}"]
+on-run-start: ["{{ validate_olist_seed_path() }}"]
 clean-targets: ['target', 'dbt_packages']
 models:
   sales_analytics:

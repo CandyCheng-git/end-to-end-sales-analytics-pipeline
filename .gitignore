@@ -20,7 +20,8 @@ Thumbs.db
 
 # Generated artifacts
 /private-notes/
-data/ci/  # synthetic Olist fixture warehouse used by CI
+# Isolated fixture warehouses and generated target bundles
+data/ci/
 data/warehouse/
 data/processed/
 *.duckdb

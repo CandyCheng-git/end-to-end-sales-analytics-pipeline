@@ -1,14 +1,14 @@
 # M4 Gold model design
 
-M4 will support monthly category GMV against simulated targets. The question is where a sales manager should investigate below-target results first. Eight core models are implemented; official targets and performance remain blocked on confirmed coverage. M4 is In Progress, not complete. See the [core execution notes](olist-m4-core-execution-notes.md), [delivery plan](portfolio-next-steps.md) and [metric definitions](metric_definitions.md).
+M4 will support monthly category GMV against simulated targets. The question is where a sales manager should investigate below-target results first. Core models, fixed-snapshot targets and performance are implemented and locally verified; PR review remains pending. See the [core execution notes](olist-m4-core-execution-notes.md), [delivery plan](portfolio-next-steps.md) and [metric definitions](metric_definitions.md).
 
 The December 2026 scope replaces the earlier full M4 design. It keeps full refresh and natural business keys, with `_olist_` model names to separate Olist from the synthetic example.
 
-The [2026-12-19 readiness review](olist-m4-readiness.md) checks the merged main inputs and lists model, test and acceptance work. Core implementation can start; official targets still require confirmed coverage.
+The [2026-12-19 readiness review](olist-m4-readiness.md) checks the merged main inputs and lists model, test and acceptance work. Its original upstream-coverage gate is superseded by the fixed-snapshot contract approved on 2026-12-20.
 
 ## Models
 
-The first eight models below are implemented. The target seed and performance mart remain planned. The date dimension currently covers the source purchase-date range; extend it through all official target-month days when those periods are confirmed.
+All relations below are implemented. The date dimension retains source dates and supports extension through the declared evaluation end; acceptance checks every evaluation-month day.
 
 | Model | Grain and contents |
 | --- | --- |
@@ -21,19 +21,21 @@ The first eight models below are implemented. The target seed and performance ma
 | `audit_olist_order_reconciliation` | Union of order/item/payment order keys; each side's totals, missing sides, orphans and differences |
 | `mart_olist_monthly_category_actuals` | One `(month_start, category_key)`; delivered GMV, freight, item count and distinct orders |
 | `seed_olist_sales_targets` | One `(month_start, category_key)`; target, version, baseline and method, loaded by dbt seed |
+| `seed_olist_snapshot_months` | One declared month; period role, snapshot/version and availability, with upstream coverage false |
+| `mart_olist_performance_totals` | One declared evaluation scope; headline/matched/untargeted amounts, recomputed ratio and comparable bridge subtotals |
 | `mart_olist_monthly_category_performance` | Full union of actual/target month/category keys; amounts, gaps, presence and coverage flags |
 
 Power BI needs a category lookup with one row per category key, derived from products and targets as needed. Do not join the monthly category mart to a product dimension on a repeated category key. A separate category warehouse model is not required. Physical schemas follow the repository configuration; the `marts` folder does not imply a schema named Gold.
 
 ## Target design
 
-Use the last three consecutive full months with confirmed source coverage as evaluation months, after excluding incomplete source boundaries. Use the preceding three covered full months as baseline. If coverage is unconfirmed or the window is unavailable, stop official target generation.
+Use the pinned Kaggle artifact `2669146` and the declared February–April 2018 baseline / May–July evaluation. This fixed-snapshot scope was accepted on 2026-12-20. Upstream completeness, extraction cutoff and final order statuses remain unverified; no flag may imply otherwise.
 
-Each baseline category's monthly target is its three-month delivered-GMV total / 3 ×1.05, rounded half up to two BRL decimals. Covered months without transactions count as zero. All three evaluation months use that same target; no evaluation actuals enter the calculation. Record periods, rule version and source hashes so the target can be reproduced.
+Each baseline category's monthly target is its three-month delivered-GMV total / 3 ×1.05, rounded half up to BRL 0.01. An available snapshot month without category activity contributes zero. Repeat that target across the three evaluation months; new evaluation categories remain untargeted. Label the result **Simulated targets — fixed historical snapshot**.
 
-Label targets as **Simulated targets**. The 5% uplift is an assumption, not a forecast or a company requirement. New evaluation categories have no target. A target-only row has actual=0 only when source-month coverage is confirmed; otherwise actual is NULL. Full seed fields, NULL handling and total rules are in the metric definitions.
+The generator checks the nine-file lock, successful load and independent baseline amounts, then writes target/month seeds and a reproducible manifest as one bundle. The month seed distinguishes declared snapshot availability from `source_coverage_confirmed=false`. A target-only row has actual=0 only when its snapshot month is available; otherwise actual/gap/achievement are NULL. The performance mart retains actual-only and target-only keys within the declared evaluation scope.
 
-The [standalone sensitivity CLI](olist-target-sensitivity.md) compares 0%, 5% and 10% on an explicit historical window. Its exploratory coverage note does not satisfy the official generator's coverage requirement or deliver the planned seed and performance mart.
+Extend the date dimension through every target-month day. Use one snapshot/target version per build. Empty seeds, duplicate keys, invalid amounts or periods and evaluation-data leakage must fail. Full field definitions and totals are in the metric contract. The standalone sensitivity CLI remains a separate exploratory tool.
 
 ## Joins and amounts
 
@@ -50,11 +52,11 @@ The [standalone sensitivity CLI](olist-target-sensitivity.md) compares 0%, 5% an
 
 1. Check the source snapshot and existing environment, preserving uncommitted work. Review the agreed scope before starting a Gold branch.
 2. Build date/product dimensions, item/payment summaries, order/item facts and reconciliation audit. Add key, relationship, amount and join-cardinality checks with each model.
-3. Build monthly category actuals. Confirm the comparison periods and coverage before adding the official generator, target seed/manifest and performance mart.
+3. Build monthly category actuals. Validate the pinned snapshot and declared periods before adding the generator, target/month seeds, manifest and performance mart.
 4. Run isolated Gold fixtures, the full local Olist build, independent Silver reconciliation and the synthetic regression. Record commit, source hashes, commands and outcomes.
 5. Start the BI draft when amounts and sample exports are stable. Finish M5 exports/reruns and M6 report acceptance before release.
 
-Fixtures must use an isolated warehouse under `data/ci/`, never the full local warehouse. Existing order `o1` expects GMV=17, freight=3, payments=19, difference=−1 and AOV=17. Environment problems can block execution checks; unresolved report coverage blocks targets. Core facts and dimensions can still be implemented while target periods are being assessed.
+Fixtures must use an isolated warehouse under `data/ci/`, never the full local warehouse. Existing order `o1` expects GMV=17, freight=3, payments=19, difference=−1 and AOV=17. Environment problems can block execution checks; unverified upstream coverage stays a disclosed limitation; invalid or unavailable snapshot inputs block targets. The accepted periods are fixed in the snapshot lock.
 
 ## Acceptance checks
 
@@ -70,13 +72,13 @@ Fixtures must use an isolated warehouse under `data/ci/`, never the full local w
 
 Fixtures need multiple items/payments, missing and zero payments, nonzero differences, canceled orders, missing/untranslated categories, multiple products in one category, multiple months, target-only/actual-only rows, zero targets and uncovered months. Calculate expected fixture values independently.
 
-- [ ] Models, grains and category/date rules implemented.
-- [ ] Keys, relationships, join cardinality and independent Silver reconciliation pass.
-- [ ] Audit preserves source differences, missing sides and orphans.
-- [ ] Target rule, versions, periods, hashes, coverage and simulated labels are recorded and reproducible.
-- [ ] Missing/zero targets, coverage and total boundaries pass.
-- [ ] Gold fixtures and synthetic regression pass; full-data local results are recorded separately.
-- [ ] Execution notes support marking M4 complete.
+- [x] Models, grains and category/date rules implemented.
+- [x] Keys, relationships, join cardinality and independent Silver reconciliation pass.
+- [x] Audit preserves source differences, missing sides and orphans.
+- [x] Target rule, versions, fixed periods, hashes, snapshot availability and simulated labels are recorded and reproducible; upstream coverage stays unconfirmed.
+- [x] Missing/zero targets, coverage and total boundaries pass.
+- [x] Gold fixtures and synthetic regression pass; full-data local results are recorded separately.
+- [x] [Target execution notes](olist-m4-target-execution-notes.md) record local M4 acceptance; merge review is pending.
 
 ## Gap analysis and release review
 
