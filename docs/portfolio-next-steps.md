@@ -71,6 +71,8 @@ Keep the existing Bronze/Silver models and regression baseline. Restart deferred
 
 ## Next work
 
+The [M4 readiness review and checklist](olist-m4-readiness.md) records the checks against merged main and the next models, tests and acceptance gates.
+
 Confirm the source snapshot and coverage assessment, then build the core Gold dimensions, summaries, facts and audit. Lock formal report periods before generating targets. Stabilise amounts before expanding the report or platform. Mark a milestone In Progress when implementation starts and Complete when its acceptance evidence exists.
 
 ## Completed milestones
