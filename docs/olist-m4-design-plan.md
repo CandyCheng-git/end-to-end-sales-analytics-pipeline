@@ -4,6 +4,8 @@ M4 will support monthly category GMV against simulated targets. The question is 
 
 The December 2026 scope replaces the earlier full M4 design. It keeps full refresh and natural business keys, with `_olist_` model names to separate Olist from the synthetic example.
 
+The [2026-12-19 readiness review](olist-m4-readiness.md) checks the merged main inputs and lists model, test and acceptance work. Core implementation can start; official targets still require confirmed coverage.
+
 ## Models
 
 | Model | Grain and contents |
